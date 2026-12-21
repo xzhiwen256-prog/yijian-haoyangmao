@@ -1,0 +1,6 @@
+{
+  "name": "dsh-checkin-all-vendor",
+  "private": true,
+  "type": "module",
+  "license": "MIT"
+}

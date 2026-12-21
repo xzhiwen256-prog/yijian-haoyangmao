@@ -1,0 +1,198 @@
+# 一键薅羊毛 · 每日额度自动签到
+
+![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue)
+![node](https://img.shields.io/badge/node-%E2%89%A522.5-339933)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+> 每天自动领 AI 工具送的签到额度：豆包 / WorkBuddy / MiniMax Code 等 13 个平台，Windows 单文件图形界面，下载双击即用、自带 Node 运行时、零依赖。
+
+一键领取 **豆包 / WorkBuddy / MiniMax Code** 每天登录送的额度（签到积分）。
+另外会自动检测本机是否登录了 **Trae、百度 DuMate、WPS 灵犀、AStudio、有道 LobsterAI、Qoder、华为 CodeArts、商汤小浣熊、天翼 AI、OfficeAce（华为云）**：装了并登录过对应客户端就顺手一起签，没装就自动跳过（不算失败）。
+
+- 有**图形界面软件** `一键签到.exe`（单文件、双击即用、自带 Node 运行时，别人的电脑不用装任何东西）；也有命令行脚本 `checkin.mjs`。
+- 复用本机已登录客户端的凭据，不用重新登录、不保存任何 cookie / token 到日志里。
+- 支持双击运行，也支持装成每天自动跑的计划任务。
+
+![界面截图](screenshot.png)
+
+## 下载使用
+
+- **普通用户**：到 [Releases](https://github.com/xzhiwen256-prog/yijian-haoyangmao/releases/latest) 下载 `一键签到.exe`，双击即用（Windows 10/11 x64，**不需要装 Node**）。用法见下面「图形界面版」。
+- **开发者**：`git clone` 本仓库，用 Node.js 22.5+ 跑 `node checkin.mjs`，或 `cd build && npm install && node build.mjs` 自己重新打包 exe。
+
+## 图形界面版：一键签到.exe（推荐）
+
+**`一键签到.exe`**（约 89 MB，Windows 10/11 x64，从 Releases 下载）是打包好的桌面程序：
+
+- **双击打开** → 弹出「每日签到」窗口（Edge 应用窗口模式，没有地址栏，用系统自带的 Microsoft Edge 渲染）。
+- 点 **「一键签到」** 立刻签今天所有平台；点 **「仅查询状态」** 只看不领。每个平台一张卡片：绿色「已领取 +N」/「今日已签」、灰色「已查询」、黄色「登录失效 / 风控拦截」、红色「失败」；没装/没登录的平台收在下方「未检测到登录（已跳过）」里。
+- 右下角开关 **「每天 09:05 自动签到」** = 一键安装 Windows 计划任务（时间可改）；开启后关掉窗口也会每天在后台自动签，结果写 `logs/checkin.log`。
+- 页面右下「运行日志 / 数据目录 / 退出」；**关掉窗口程序会自动退出**，不留后台进程。
+- 数据是便携式的：`data/`（状态）、`logs/`（日志）就放在 exe 旁边。把 `一键签到.exe` 单独拷到别的电脑就能用（自包含，不用带 `lib/` 等其他文件）；`data/` `logs/` 会带上本机记录，给别人时建议删掉。
+- 直接拷到别的电脑：如果第一次运行被 Windows SmartScreen 拦住（"Windows 已保护你的电脑"），点「更多信息」→「仍要运行」。
+- 命令行参数和脚本版一致，例如 `一键签到.exe --silent`（计划任务用的就是它）、`一键签到.exe --status`、`一键签到.exe --json`、`一键签到.exe --install-task 08:30`。
+
+## 命令行版（需要 Node.js 22.5+）
+
+前置：电脑装有 Node.js 22.5 及以上（脚本用到内置的 `node:sqlite`，本机 Node v24.18 已验证），并已安装、登录要签的客户端（至少上面三个内置平台之一）。
+
+双击 **`一键签到.cmd`**，或在命令行运行：
+
+```
+node checkin.mjs
+```
+
+也可以运行 `node checkin.mjs --ui` 打开和 exe 一样的图形界面（开发/调试用）。
+
+示例输出：
+
+```
+—— 2026-12-21 18:30:04 每日额度签到 ——
+✔ MiniMax Code：签到成功：第 1 天，+400 分
+· WorkBuddy：今天已签过（连续 18 天，今日 +100 积分，余额 696 积分）
+✘ 豆包：……
+未检测到登录（已跳过）：Trae、百度 DuMate、WPS 灵犀、AStudio、……
+```
+
+- `✔` = 本次领到了；`·` = 今天已签过（或仅查询）；`✘` = 失败（如被风控、登录失效）。
+- 最后一行「未检测到登录（已跳过）」列出本机没装/没登录的其它平台，**不算失败**。
+- 退出码：`0` 全部正常（或没有可签的平台）；`1` 有已检测到的平台失败。
+
+### 参数
+
+| 命令 | 作用 |
+| --- | --- |
+| `node checkin.mjs` | 所有平台都领（没登录的自动跳过） |
+| `node checkin.mjs doubao minimax` | 只领指定平台（可写 `doubao` / `workbuddy` / `minimax` / `trae` / `qoder` / `灵犀` … 见 `--help`） |
+| `node checkin.mjs --status` | 只查今天签没签、可领多少，不实际领取 |
+| `node checkin.mjs --json` | 输出 JSON（方便接通知） |
+| `node checkin.mjs --silent` | 静默运行，只写日志 |
+| `node checkin.mjs --install-task` | 安装每天 09:05 自动运行的计划任务 |
+| `node checkin.mjs --install-task 08:30` | 自定义每天运行时间 |
+| `node checkin.mjs --uninstall-task` | 删除计划任务 |
+| `node checkin.mjs --help` | 帮助 |
+
+## 各平台怎么领的
+
+### 豆包（豆包工作 / 豆包电脑版）
+
+- 凭据来源：`%LOCALAPPDATA%\DoubaoWork\User Data\Default\Network\Cookies`（没有则试 `%LOCALAPPDATA%\Doubao\User Data`），用 Chromium v10 Cookie + Windows DPAPI 解密。
+- 接口：`POST /alice/ug/campaign/v3/detail/` 查状态，`POST /alice/ug/campaign/landing/checkin` 领取。
+- **运行时豆包客户端要先退出**：客户端运行时会独占锁住 Cookies 库，脚本读不到登录态，会提示「豆包工作正在运行，登录数据被它锁住了：请先完全退出豆包工作（托盘图标右键退出）再运行脚本」。
+- **关于 code 710010702（风控）**：豆包给每日首签加了客户端原生签名和环境校验，纯 HTTP 请求可能被拦，返回 `710010702 系统错误`。这时脚本会自动走客户端兜底：
+  1. 用调试端口 19222 临时拉起豆包客户端（不改登录态）；
+  2. 在聊天页找「立即签到」气泡按钮，用真实鼠标事件点击；
+  3. 看页面结果：出现「已签到 / 签到成功」→ 成功；出现「签到失败，请稍后重试 / 系统错误」→ 官方对账号的临时风控，**手动点也是同一结果，别反复点，过几小时或明天再试**；
+  4. 客户端若是脚本拉起的，结束会自动关掉（taskkill）。
+- 客户端每天只推一次签到气泡（服务端下发命令后弹出），如果当天已经弹过、点过，兜底会提示没找到按钮。此时会在 `data/state.json` 记下 `doubaoBlockedDay`，**当天不再重复请求**，避免加重风控。
+- 首次运行会在 `data/state.json` 生成一个随机设备种子 `doubaoSeed`，用来保持设备参数稳定。
+- 登录失效：打开豆包工作重新登录。
+
+### WorkBuddy
+
+- 凭据来源：`%USERPROFILE%\.workbuddy\auth\workbuddy-desktop.info`。里面的 `accessToken` 是加密信封（`$wbEncrypted`），脚本借本机 WorkBuddy 自带的 Electron 运行时（`ELECTRON_RUN_AS_NODE=1 WorkBuddy-app.exe`）调用它自己的解密接口，不改任何文件。
+- 接口（`https://copilot.tencent.com`）：
+  - `POST /v2/billing/meter/checkin-activity-status` 查状态
+  - `POST /v2/billing/meter/daily-checkin` 领取
+  - `POST /v2/billing/meter/get-user-resource` 查剩余额度（只统计未过期的包）
+- 需要本机装有 WorkBuddy 客户端（自动在安装目录 `versions\<版本>\WorkBuddy-app.exe` 里找最新版；也可用环境变量 `WORKBUDDY_EXE` 指定）。
+- 登录失效：重新打开并登录 WorkBuddy 桌面端。
+
+### MiniMax Code
+
+- 凭据来源：`%USERPROFILE%\.minimax\auth\prod\cn\mcode-public\auth.json`（和同目录的 `auth-state.json`）。accessToken 约 1 小时过期，脚本会用 refreshToken 自动到 `account.minimax.cn/oauth2/token` 续期并写回这两个文件（写之前会加 `auth.lock.lock` 目录锁，避免和客户端抢写）。
+- 接口（`https://agent.minimax.cn`，带 `x-timestamp` / `x-signature` 签名头）：
+  - `GET /minimax-cloud/api/v1/signin/status?timezone_id=Asia/Shanghai` 查状态
+  - `POST /minimax-cloud/api/v1/signin/claim?timezone_id=Asia/Shanghai` 领取
+  - `GET /minimax-cloud/api/v1/credit/details` 核实当天积分是否到账
+- 登录失效：打开 MiniMax Code 重新登录。
+
+## 其它平台（自动检测，别人的电脑上有就签）
+
+以下平台不用手动配置：脚本启动时先看本机有没有对应的客户端登录（纯本地读取，不联网），**检测到才去签，检测不到就跳过**，所以拷到任何人的电脑上都能直接用。
+
+| 平台（`id`） | 本机登录从哪来（Windows） | 单位 |
+| --- | --- | --- |
+| Trae（`trae`） | `%APPDATA%\{Trae CN / TRAE SOLO CN / Trae / TRAE SOLO}\User\globalStorage\storage.json`，或 `~/.trae/cli/auth.json`、`~/.trae-cn/cli/auth.json`、`~/.trae(-cn)/trae-jwt-token` | 积分 |
+| 百度 DuMate（`dumate`） | `%APPDATA%\qianfan-desktop-app` 里的 `auth.json` | 积分 |
+| WPS 灵犀（`lingxi`） | `%APPDATA%\WPS 灵犀\...\Cookies`（`node:sqlite` 只读） | 智点 |
+| AStudio（`astudio`） | `%USERPROFILE%\.acode\...\userdata\astron-session.json` | 积分 |
+| 有道 LobsterAI（`lobsterai`） | `%APPDATA%\LobsterAI\` 桌面端本地库（只读） | 积分 |
+| Qoder（`qoder`） | Windows 不支持自动读 App 登录，需在 dsh-checkin-all 里配置过个人访问令牌（PAT）才会出现 | 积分 |
+| 华为 CodeArts（`codearts`） | dsh-checkin-all 里登录/配置过凭据（OAuth 会自动续期） | 积分 |
+| 商汤小浣熊（`xiaohuanxiong`） | dsh-checkin-all 里配置过 `xhx_token` | 积分 |
+| 天翼 AI（`teleagent`） | dsh-checkin-all 里配置过 `operationToken` | 积分 |
+| OfficeAce 华为云（`officeace`） | dsh-checkin-all 里登录过 | 积分 |
+
+- 实现复用开源项目 [AIcivilization/dsh-checkin-all](https://github.com/AICivilization/dsh-checkin-all)（MIT License），源码原样放在 `lib/vendor/dsh-checkin-all/`（附 `LICENSE`），桥接代码在 `lib/extra.mjs`。
+- 如果对方电脑上装过 dsh-checkin-all 并手动配过账号（存在 `~/.dsh/dsh-checkin-all/` 里），这里也能读到并一起签；没配过则只有上面「本机客户端登录」那几种会自动生效。
+- 本机（没装这些客户端）实测了：全部正确识别为「未检测到登录（已跳过）」；另外用一份临时的 Trae CLI 假登录验证了「检测到 → 调用接口 → 结果/报错回传」整条链路。其它平台本机无法端到端实测，协议逻辑沿用的是 dsh-checkin-all 已在各平台跑通的代码。
+
+## 每天自动跑（计划任务）
+
+```
+node checkin.mjs --install-task          :: 默认每天 09:05
+node checkin.mjs --install-task 08:30    :: 自定义时间
+node checkin.mjs --uninstall-task        :: 删除
+```
+
+- 任务名：`DailyQuotaCheckin`，错过时间（当时没开机）会在开机后当天补跑一次。
+- 定时任务是 `--silent` 静默模式，结果写进 `logs/checkin.log`。
+- 注意：**定时任务要求到点时豆包工作客户端不在运行**（原因见上）。如果你习惯一直开着豆包工作，可以改成手动在退出豆包后双击 `一键签到.cmd`，或给任务换个时间。
+
+## 目录结构
+
+```
+checkin.mjs        入口：参数解析、CLI 输出；exe 不带参数时进入图形界面
+lib/common.mjs     公共工具（时间、子进程、DPAPI、状态文件、exe/脚本模式定位根目录）
+lib/runner.mjs     平台注册表 + 调度（CLI 和图形界面共用）
+lib/task.mjs       Windows 计划任务（安装 / 删除 / 查询，脚本和 exe 模式都支持）
+lib/doubao.mjs     豆包：读 Cookie、查状态/签到、CDP 客户端兜底
+lib/workbuddy.mjs  WorkBuddy：解密凭据、查状态、签到、余额
+lib/minimax.mjs    MiniMax Code：令牌续期、查状态、签到、到账核实
+lib/extra.mjs      其它 10 个平台的桥接：本地检测登录 → 调签到 → 没登录就跳过
+lib/vendor/dsh-checkin-all/  复用的 dsh-checkin-all（MIT）源码，各平台签到实现
+lib/ui.mjs         图形界面的本地服务（127.0.0.1 随机端口；窗口关掉自动退出）
+lib/ui-page.mjs    图形界面页面（内联 HTML/CSS/JS，不联网、无外部资源）
+一键签到.exe        打包好的图形界面程序（双击即用）
+一键签到.cmd        命令行版双击入口（带 pause，方便看输出）
+screenshot.png     界面截图
+build/             打包工具：build.mjs（esbuild + Node SEA + resedit）、icon.ico
+data/state.json    运行状态：doubaoSeed（设备种子）、doubaoBlockedDay（豆包当日风控记录）
+logs/checkin.log   每次运行的汇总日志
+```
+
+### 重新打包 exe
+
+改了代码后想重新生成 `一键签到.exe`：
+
+```
+cd build
+npm install
+node build.mjs
+```
+
+原理：esbuild 把 `checkin.mjs` 和所有 `lib/` 打成一个 `checkin.cjs` → Node 官方的 SEA（单文件可执行）生成 blob → 复制本机 `node.exe` 并注入 blob → resedit 写入图标和版本信息 → 把 PE 子系统改成 GUI（双击不弹黑框）。产物约 89 MB，换电脑运行时不需要装 Node。
+
+## 常见问题
+
+| 现象 | 处理 |
+| --- | --- |
+| 豆包提示「正在运行，登录数据被它锁住了」 | 托盘退出豆包工作（或豆包电脑版）后再运行 |
+| 豆包返回 `710010702` | 豆包官方对账号的临时风控，脚本已尝试客户端兜底；过几小时或明天再试，不要反复点 |
+| 豆包提示「豆包客户端里今天没弹『立即签到』气泡」 | 客户端每天只推一次气泡，今天已弹过/已签过；可在豆包里自己看一眼签到入口 |
+| 豆包提示登录已失效 | 打开豆包工作重新登录 |
+| WorkBuddy 提示登录已失效 | 打开 WorkBuddy 桌面端重新登录 |
+| MiniMax 提示登录失效/刷新失败 | 打开 MiniMax Code 重新登录 |
+| 某个平台显示「未检测到登录（已跳过）」 | 这台电脑没装或没登录该客户端（或凭据已过期），属正常；装了并登录后重跑即可 |
+| 其它平台提示 `*_NOT_LOGGED_IN` / 登录过期 | 打开对应客户端重新登录，再运行脚本 |
+| 双击 `一键签到.exe` 被 SmartScreen 拦（"Windows 已保护你的电脑"） | 点「更多信息」→「仍要运行」（自己打包、没有数字签名的程序都会有这个提示） |
+| 弹窗「智能应用控制已阻止可能不安全的应用」 | Win11 的「智能应用控制」只放行有正规数字签名的程序，且没有「仍要运行」按钮。到 Windows 安全中心 → 应用和浏览器控制 → 智能应用控制 → 关闭；或改用命令行版（需要 Node.js） |
+| 双击 exe 后没弹窗口 | 确认系统里有 Microsoft Edge（Win10/11 自带）；没有的话会用默认浏览器打开同一个页面 |
+| 想看每次结果 | `logs/checkin.log`，或界面里的「运行日志」，或 `node checkin.mjs --status` |
+
+## 声明
+
+- 本项目以 [MIT License](LICENSE) 开源；`lib/vendor/dsh-checkin-all/` 下是 [AIcivilization/dsh-checkin-all](https://github.com/AICivilization/dsh-checkin-all) 的 MIT 源码（附原 LICENSE）。
+- 所有签到都通过本机已登录客户端的凭据调用各平台自己的接口完成，不破解、不修改客户端，也不收集上传任何数据（日志只存在本机 `logs/`）。
+- 仅供学习交流使用；平台接口改版、客户端更新或风控策略变化都可能导致某个平台失效。请遵守各平台用户协议，不要用于商业或违规用途。
