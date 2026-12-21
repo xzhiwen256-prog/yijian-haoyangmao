@@ -17,7 +17,7 @@
 
 ## 下载使用
 
-- **普通用户**：到 [Releases](https://github.com/xzhiwen256-prog/yijian-haoyangmao/releases/latest) 下载 `一键签到.exe`，双击即用（Windows 10/11 x64，**不需要装 Node**）。用法见下面「图形界面版」。
+- **普通用户**：到 [Releases](https://github.com/xzhiwen256-prog/yijian-haoyangmao/releases/latest) 下载 `yijian-haoyangmao-v1.0.0.exe`（就是 `一键签到.exe`，GitHub 附件不支持中文文件名，下载后可以自己改名），双击即用（Windows 10/11 x64，**不需要装 Node**）。用法见下面「图形界面版」。
 - **开发者**：`git clone` 本仓库，用 Node.js 22.5+ 跑 `node checkin.mjs`，或 `cd build && npm install && node build.mjs` 自己重新打包 exe。
 
 ## 图形界面版：一键签到.exe（推荐）
