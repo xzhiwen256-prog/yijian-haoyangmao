@@ -14,5 +14,9 @@ node_modules/
 Thumbs.db
 desktop.ini
 
-# 产品原型（本地可运行产物，含 88MB 便携 node.exe，不入库）
-产品原型/OpenCLI-zh/
+# 产品原型（本地可运行产物：88MB 便携 node.exe 与 26MB runtime 不入库，
+# 但 setup/ 安装向导源码要入库）
+产品原型/OpenCLI-zh/node.exe
+产品原型/OpenCLI-zh/runtime/
+产品原型/OpenCLI-zh/opencli-zh.cmd
+产品原型/OpenCLI-zh/opencli-zh-sysnode.cmd

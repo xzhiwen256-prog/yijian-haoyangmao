@@ -1,0 +1,50 @@
+
+========================================================
+  OpenCLI 中文增强版 · 一键安装向导
+========================================================
+  安装目标：C:\Users\Colin\AppData\Local\OpenCLI-zh
+
+[1/6] 检查运行环境
+  [OK] 检测到 Chrome：C:\Program Files\Google\Chrome\Application\chrome.exe
+  [OK] 检测到系统 Node：v24.18.0
+  [OK] 安装包完整：runtime 26.1 MB，1300+ 条命令 / 176 个站点
+
+[2/6] 复制到安装目录
+  [OK] 已停止旧的后台服务
+  [OK] 已停止旧的后台服务
+  [OK] 已安装到 C:\Users\Colin\AppData\Local\OpenCLI-zh（114.4 MB）
+
+[3/6] 配置适配器运行环境
+  [OK] 用户适配器宿主：已建立目录链接
+
+[4/6] 启动后台服务并连接 Chrome 扩展
+  [OK] Chrome 正在运行
+  [OK] 扩展已连接（版本 1.0.29，等待 1519 ms）
+
+[5/6] 冒烟测试（确认真的能抓到数据）
+    分两组：免插件就能用的，和装了插件才能用的
+
+  [OK] 今日头条热榜（免插件·免登录） → 抓到 1 条
+  [OK] V2EX 热榜（免插件·免登录） → 抓到 1 条
+
+  [OK] B站实时榜（需插件） → 抓到 1 条
+
+  [OK] 核心功能已验证可用：2/2 条免插件命令正常
+       这意味着你现在不装 Chrome 插件也能用（内置 311 条免插件命令，覆盖 81 个站点）。
+
+[6/6] 创建桌面快捷方式
+  [OK] 桌面快捷方式：C:\Users\Colin\Desktop\OpenCLI 中文增强版.lnk
+  [OK] 开始菜单快捷方式已创建
+
+========================================================
+  安装完成
+========================================================
+
+  下一步：
+    · 双击桌面上的「OpenCLI 中文增强版」打开命令行
+    · 试试：opencli bilibili ranking --limit 5
+    · 看看有哪些能用的：opencli list
+    · 体检：node "C:\Users\Colin\AppData\Local\OpenCLI-zh\setup\setup.mjs" --diagnose
+
+  安装目录：C:\Users\Colin\AppData\Local\OpenCLI-zh
+
