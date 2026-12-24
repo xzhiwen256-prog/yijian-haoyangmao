@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>GitHub 开源变现：盈利模式与可复现度研究报告</title>
+<script src="chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#16141f; --sub:#4a4658; --muted:#7a7690; --line:#e6e3f0;
+  --card:#f7f6fb; --white:#fff;
+  --accent:#7c3aed; --accent2:#06b6d4; --lime:#84cc16; --amber:#f59e0b; --rose:#f43f5e;
+  --ok:#2e7d32; --warn:#e65100; --bad:#c62828;
+}
+*{ -webkit-print-color-adjust:exact; print-color-adjust:exact; box-sizing:border-box; }
+@page{ size:A4 portrait; margin:15mm 12mm 14mm 12mm; }
+html,body{ margin:0; padding:0; }
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Microsoft YaHei','Segoe UI','Helvetica Neue',Arial,sans-serif;
+  color:var(--ink); font-size:10.2pt; line-height:1.58; -webkit-font-smoothing:antialiased;
+}
+@media screen{
+  html{background:#d0d0d0;}
+  body{margin:0;padding:20px 0;}
+  body>section{width:210mm;min-height:297mm;margin:0 auto 20px;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.18);overflow:hidden;}
+  body>section.cover{width:210mm;margin:0 auto 20px;}
+  .cover{border-radius:0;}
+}
+.page-break{ page-break-after:always; }
+.avoid-break{ page-break-inside:avoid; }
+
+/* ---------- cover ---------- */
+.cover{
+  height:267mm; margin:0 -12mm 0 -12mm; padding:19mm 18mm;
+  background:linear-gradient(135deg,#150e2e 0%,#33195f 42%,#6d28d9 100%);
+  color:#fff; position:relative; overflow:hidden;
+}
+.cover::before{content:'';position:absolute;width:220mm;height:220mm;border-radius:50%;
+  background:radial-gradient(circle,rgba(6,182,212,.28),transparent 68%);top:-90mm;right:-70mm;}
+.cover::after{content:'';position:absolute;width:180mm;height:180mm;border-radius:50%;
+  background:radial-gradient(circle,rgba(132,204,22,.18),transparent 70%);bottom:-70mm;left:-60mm;}
+.cover-inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;}
+.tag{display:inline-block;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 14px;
+  font-size:8.5pt;letter-spacing:3px;font-weight:600;}
+.cover h1{font-size:34pt;line-height:1.18;font-weight:700;letter-spacing:-1px;margin:26mm 0 6mm;}
+.cover h1 em{font-style:normal;color:#c4b5fd;}
+.cover .sub{font-size:12.5pt;line-height:1.6;color:rgba(255,255,255,.82);max-width:150mm;}
+.cover-meta{margin-top:auto;display:flex;gap:10mm;align-items:flex-end;}
+.cm{min-width:30mm;}
+.cm .n{font-size:22pt;font-weight:700;line-height:1;}
+.cm .n small{font-size:11pt;font-weight:500;opacity:.8;}
+.cm .l{font-size:8pt;letter-spacing:1.6px;opacity:.7;margin-top:3px;}
+.badge{position:absolute;right:0;bottom:0;font-size:8.5pt;opacity:.55;letter-spacing:2px;}
+
+/* ---------- toc ---------- */
+.toc-wrap{padding-top:6mm;}
+.eyebrow{font-size:9pt;font-weight:700;letter-spacing:3px;color:var(--accent);margin-bottom:5px;}
+h2.sec{font-size:19pt;font-weight:700;letter-spacing:-.5px;margin:0 0 4px;}
+.rule{width:46px;height:4px;background:var(--accent);border-radius:2px;margin:10px 0 16px;}
+.lead{font-size:11pt;color:var(--sub);line-height:1.7;margin-bottom:16px;max-width:172mm;}
+.toc{list-style:none;padding:0;margin:0;}
+.toc li{display:flex;align-items:baseline;gap:8px;padding:7.5px 0;border-bottom:1px dashed var(--line);}
+.toc a{color:var(--ink);text-decoration:none;font-weight:600;font-size:10.8pt;}
+.toc a:hover{color:var(--accent);}
+.toc .no{font-size:9pt;font-weight:700;color:var(--accent);min-width:16mm;}
+.toc .ds{font-size:9pt;color:var(--muted);margin-left:auto;text-align:right;}
+.toc .pg{font-size:9.5pt;font-weight:700;color:var(--accent);min-width:9mm;text-align:right;font-variant-numeric:tabular-nums;}
+
+/* ---------- kpi ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0 18px;}
+.kpi{background:var(--card);border-radius:11px;padding:11px 12px;border:1px solid var(--line);}
+.kpi .v{font-size:19pt;font-weight:700;line-height:1.05;color:var(--accent);}
+.kpi .v small{font-size:10pt;font-weight:600;color:var(--muted);}
+.kpi .l{font-size:8pt;letter-spacing:.8px;color:var(--muted);margin-top:5px;font-weight:600;}
+.kpi .d{font-size:8.2pt;color:var(--muted);margin-top:3px;line-height:1.45;}
+
+/* ---------- chart ---------- */
+.chart-card{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0 18px;background:var(--white);}
+.chart-head{padding:9px 13px 8px;border-bottom:1px solid var(--line);background:#fbfaff;}
+.chart-head .t{font-size:10.6pt;font-weight:700;display:flex;align-items:center;gap:8px;}
+.chart-head .t::before{content:'';width:4px;height:14px;background:var(--accent);border-radius:2px;}
+.chart-head .s{font-size:8.6pt;color:var(--muted);margin-top:3px;padding-left:12px;}
+.chart-wrap{padding:12px 13px 6px;height:64mm;}
+.chart-wrap.tall{height:78mm;}
+.chart-wrap.h-sm{height:58mm;}
+.chart-wrap.h-md{height:70mm;}
+.chart-wrap.h-lg{height:86mm;}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;font-size:8.8pt;margin:10px 0 16px;}
+th{background:#f2f0f9;color:var(--sub);font-weight:700;text-align:left;padding:7px 8px;border-bottom:1.5px solid var(--accent);font-size:8.4pt;letter-spacing:.3px;}
+td{padding:5.5px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5;}
+tbody tr:nth-child(even){background:#fbfaff;}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:7.6pt;font-weight:700;white-space:nowrap;}
+.pill-bad{background:#ffebee;color:#c62828;} .pill-warn{background:#fff3e0;color:#e65100;}
+.pill-ok{background:#e8f5e9;color:#2e7d32;} .pill-good{background:#e3f2fd;color:#1565c0;}
+.pill-best{background:#f3e5f5;color:#6a1b9a;}
+.pill-acc{background:#ede9fe;color:#5b21b6;}
+
+/* ---------- callouts ---------- */
+.insight{border-left:4px solid var(--amber);background:#fffbeb;border-radius:0 9px 9px 0;padding:11px 14px;margin:13px 0;font-size:9.6pt;line-height:1.62;}
+.insight b{color:#92400e;}
+.insight.v{border-left-color:var(--accent);background:#f5f3ff;}
+.insight.v b{color:#5b21b6;}
+.insight.r{border-left-color:var(--rose);background:#fff1f2;}
+.insight.r b{color:#9f1239;}
+h3{font-size:12.2pt;font-weight:700;margin:20px 0 8px;padding-left:9px;border-left:3px solid var(--accent);}
+h4{font-size:10.6pt;font-weight:700;margin:14px 0 6px;color:var(--sub);}
+p{margin:0 0 9px;}
+ul{margin:0 0 10px;padding-left:19px;}
+li{margin-bottom:5px;}
+code{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:8.8pt;
+  font-family:'SF Mono',Consolas,'Courier New',monospace;}
+a{color:var(--accent);text-decoration:none;word-break:break-all;}
+.src{font-size:8pt;color:var(--muted);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.mini{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fbfaff;}
+.mini .h{font-size:9.6pt;font-weight:700;margin-bottom:5px;}
+.mini .b{font-size:8.8pt;color:var(--sub);line-height:1.55;}
+.concl{background:linear-gradient(135deg,#150e2e,#4c1d95);color:#fff;border-radius:13px;padding:16px 18px;margin:16px 0;}
+.concl h3{color:#fff;border-left-color:#a78bfa;margin-top:0;}
+.concl p,.concl li{color:rgba(255,255,255,.88);}
+.tk{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);}
+.tk .n{font-size:15pt;font-weight:700;color:var(--accent);min-width:11mm;}
+.tk .tx{font-size:9.7pt;line-height:1.6;}
+.tk .tx b{display:block;margin-bottom:2px;}
+.foot-meta{margin-top:13px;padding-top:9px;border-top:1px solid var(--line);font-size:7.8pt;color:var(--muted);line-height:1.55;}
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover page-break">
+  <div class="cover-inner">
+    <span class="tag">DEEP RESEARCH · 2026-12-23</span>
+    <h1>GitHub 开源变现<br><em>盈利模式与可复现度</em></h1>
+    <p class="sub">基于 9 次子智能体并行调研与 GitHub API 实时数据，对 12 个变现方向做可复现度排序<br>并给出针对中国大陆个人开发者的 30 天执行清单</p>
+    <div class="cover-meta">
+      <div class="cm"><div class="n">8<small> 种</small></div><div class="l">盈利模式</div></div>
+      <div class="cm"><div class="n">6<small> 份</small></div><div class="l">子智能体报告</div></div>
+      <div class="cm"><div class="n">139<small> 个</small></div><div class="l">收入样本</div></div>
+      <div class="cm"><div class="n">100<small>%</small></div><div class="l">关键数字标源</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TOC ================= -->
+<section class="toc-wrap page-break">
+  <div class="eyebrow">CONTENTS · 目录</div>
+  <h2 class="sec">阅读导航</h2>
+  <div class="rule"></div>
+  <p class="lead">本报告按"钱从哪来 → 能不能复现 → 对你行不行"三层展开。第一部分给坐标系，第二部分逐条拆模式，第三部分给执行方案。</p>
+  <ul class="toc">
+    <li><span class="no">01</span><a href="#s1">执行摘要：七条结论</a><span class="ds">先看这个</span><span class="pg" data-sec="s1">P.3</span></li>
+    <li><span class="no">02</span><a href="#s2">可复现度坐标系：收益分布基准线</a><span class="ds">多数人赚不到钱</span><span class="pg" data-sec="s2">P.4</span></li>
+    <li><span class="no">03</span><a href="#s3">八种盈利模式：钱从哪来 + 能否复现</a><span class="ds">核心章节</span><span class="pg" data-sec="s3">P.6</span></li>
+    <li><span class="no">04</span><a href="#s4">中国大陆的三条硬约束</a><span class="ds">很多模式死在这里</span><span class="pg" data-sec="s4">P.9</span></li>
+    <li><span class="no">05</span><a href="#s5">AI 内容与短剧漫剧经济学</a><span class="ds">专项</span><span class="pg" data-sec="s5">P.11</span></li>
+    <li><span class="no">06</span><a href="#s6">Agent Skill 与 MCP 商店生态</a><span class="ds">专项</span><span class="pg" data-sec="s6">P.13</span></li>
+    <li><span class="no">07</span><a href="#s7">风险与合规红线</a><span class="ds">别碰什么</span><span class="pg" data-sec="s7">P.15</span></li>
+    <li><span class="no">08</span><a href="#s8">你的 30 天执行清单</a><span class="ds">行动方案</span><span class="pg" data-sec="s8">P.17</span></li>
+    <li><span class="no">09</span><a href="#s9">附录：核验口径与数据来源</a><span class="ds">可信度声明</span><span class="pg" data-sec="s9">P.19</span></li>
+  </ul>
+  <div class="insight v"><b>怎么读这份报告：</b>第 02 章是全文的坐标系——先接受"大多数独立产品赚不到钱"这个前提，后面的模式排序才有意义。第 03 章每种模式都给同一套字段：谁付钱、收入确定性、单笔金额、首笔时间、对你的可行性。你可以直接跳到第 08 章看行动项。</div>
+
+  <h3>一眼看懂证据强度</h3>
+  <p style="font-size:9.4pt;color:var(--sub);margin:0 0 4px;">正文里每个关键数字都带一个标记，下表是速查版（完整版见第 09 章）：</p>
+  <table class="avoid-break">
+    <thead><tr><th style="width:20%">标记</th><th style="width:26%">可信度</th><th>报告里的例子</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill pill-good">官方平台数据</span></td><td>最高，可直接引用</td><td>Stripe Atlas 中位收入同比 −23%；ChartMogul 3.3%</td></tr>
+      <tr><td><span class="pill pill-good">官方页面 / 规则</span></td><td>最高，但会随时间变</td><td>1Panel 专业版 ¥1,500；微信小程序个人虚拟支付月限额 10 万</td></tr>
+      <tr><td><span class="pill pill-acc">第三方追踪</span></td><td>中高，样本有筛选偏差</td><td>VAQIRA 139 个产品的收入分布；TrustMRR 68.3%</td></tr>
+      <tr><td><span class="pill pill-warn">从业者口径</span></td><td>中，平台不公开</td><td>红果拉新 9.5 元/单；短剧分佣 50%–80%</td></tr>
+      <tr><td><span class="pill pill-bad">未核实</span></td><td>不作结论依据</td><td>支付宝 SkillPay 实际抽成；Skillry 是否接受大陆个人主体</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= S1 ================= -->
+<section id="s1" class="page-break">
+  <div class="eyebrow">PART 01 · 执行摘要</div>
+  <h2 class="sec">七条结论</h2>
+  <div class="rule"></div>
+  <p class="lead">"赚钱"其实是两种完全不同的生意：卖产品要等流量池，卖服务/卖时间不需要。你现在的仓库是 0 star、0 粉丝、无海外收款账户，因此本文的排序完全按"可复现度"而非"天花板"来排。</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">68.3<small>%</small></div><div class="l">累计收入不足 $1,000</div><div class="d">TrustMRR 口径，独立产品全体</div></div>
+    <div class="kpi"><div class="v">$11,806</div><div class="l">月收入中位数</div><div class="d">VAQIRA 139 个有公开收入产品</div></div>
+    <div class="kpi"><div class="v">0.8<small>%</small></div><div class="l">开源免费转付费</div><div class="d">Healthchecks.io 259,000 免费账号</div></div>
+    <div class="kpi"><div class="v">179<small> 单</small></div><div class="l">月入 $1,000 所需销量</div><div class="d">Skillry 规则，$9.9 买断</div></div>
+  </div>
+
+  <div class="tk"><div class="n">1</div><div class="tx"><b>最可复现的是"卖服务"，不是"卖产品"。</b>闲鱼服务类卖家人均月成交仅 897 元、但 1,900 多万人在挂——这说明靠服务不靠流量池就能开张；反观产品型，30 天内几乎不可能有自然流量。接线服务 100-200 元、定制 300-800 元、企业版 1,000 元起，这是你现有 exe 能直接对应的三档价带。</div></div>
+  <div class="tk"><div class="n">2</div><div class="tx"><b>"开源 + 托管订阅"天花板最高，但需要持续流量。</b>VAQIRA 里明确标"开源/可自托管"的 8 个产品中位 MRR $27,070，明显高于全榜中位 $11,806。但唯一公开的完整漏斗是 Healthchecks.io：259,000 免费账号 → MRR $32,600，免费转付费约 0.8%。</div></div>
+  <div class="tk"><div class="n">3</div><div class="tx"><b>"赞助 + 广告位"这条路对中国大陆个人基本是死的。</b>GitHub 官方文档写明"必须居住在被支持的地区才能收款"，支持列表含港澳新日印，<b>不含中国大陆</b>。国内 AI 平台给的又全是代金券不是现金（MiniMax 10%、硅基流动 ¥16、Kimi 10% 额度）。</div></div>
+  <div class="tk"><div class="n">4</div><div class="tx"><b>"Agent Skill / MCP 商店"是最贴你生态的新路，但天花板低且要分发。</b>skillry.dev 创作者拿净收入 60%，但要先买 $124.5 的 Founding Lifetime 才能上架，且非英文草稿会被重写。国内更干净的是支付宝 SkillPay：平台 0 费 + 即刻收 1%。</div></div>
+  <div class="tk"><div class="n">5</div><div class="tx"><b>AI 短剧/漫剧是彩票生意。</b>2026 上半年抖音端 AI 漫剧新剧 22.19 万部，破亿爆款率 0.48%，能摸到盈亏线的仅 1.3%；红果 AI 漫剧万播收益已跌到 1-2 元。这条链上确定性高的是"代做接单"和"做工具卖课"，不是内容分账。</div></div>
+  <div class="tk"><div class="n">6</div><div class="tx"><b>你的工具有一条别人还没占的位：Windows 原生自动化。</b>VAQIRA"中国独立开发者"分类只有 4 条产品，但口径需修正——Skillry $12,037 是"近 30 天收入"（含买断），同期 MRR 仅 $3,918；无为修仙传 $5,179 是 Steam 游戏上线 30 天净收入；TwitterShots $1,000 是 MRR；桌面新宠 $12.53 是近 30 天收入，后三者均非 Skill 商店收入。竞争位置仍空缺。但注意：不要把"薅羊毛"本身出海，那会同时踩平台 ToS 和支付方风控，要卖通用能力。</div></div>
+  <div class="tk"><div class="n">7</div><div class="tx"><b>有一批模式直接死在合规和收款上。</b>Stripe 不接受中国大陆主体；Lemon Squeezy 2026-11-16 已停止新店注册；"境外服务器免备案"不等于免监管；网盘转售他人课程已有侵犯著作权罪的法院判决。</div></div>
+
+  <div class="insight"><b>一个反直觉但关键的信号：</b>在 VAQIRA 有公开收入的产品里，"开源"子集的中位 MRR 高于全榜中位约 2.3 倍。这说明开源不是变现障碍，而是分发优势——前提是你能持续获得流量或持续交付可复用资产。</div>
+</section>
+
+<!-- ================= S2 ================= -->
+<section id="s2" class="page-break">
+  <div class="eyebrow">PART 02 · 可复现度坐标系</div>
+  <h2 class="sec">收益分布基准线</h2>
+  <div class="rule"></div>
+  <p class="lead">在讨论任何模式之前，先校准预期。下面四组数据来自 TrustMRR、Stripe Atlas、ChartMogul 与 VAQIRA，共同指向同一个结论：独立开发的期望值远低于直觉。</p>
+
+  <table class="avoid-break">
+    <thead><tr><th style="width:22%">数据源</th><th>事实</th><th style="width:14%">口径</th></tr></thead>
+    <tbody>
+      <tr><td><b>TrustMRR</b></td><td>68.3% 的产品累计验证收入不足 <b>$1,000</b>；1,350 个 AI 产品中位月收入仅 <b>$190</b>；24.6% 过 $1,000，5.4% 过 $10,000，0.5% 过 $100,000</td><td><span class="pill pill-good">官方平台数据</span></td></tr>
+      <tr><td><b>Stripe Atlas</b></td><td>独立创始人中位 6 个月收入<b>同比 -23%</b>，top 10% 反而 <b>+19%</b>；头部/中位差距从 34 倍扩大到 <b>61 倍</b>；B2B 中位收入是 B2C 的 4 倍以上</td><td><span class="pill pill-good">官方平台数据</span></td></tr>
+      <tr><td><b>ChartMogul</b></td><td>最终做到 $1M ARR 的公司里，只有 <b>3.3% 在 1 年内</b>达成，13.4% 用 3 年，25.1% 用 5 年</td><td><span class="pill pill-good">官方平台数据</span></td></tr>
+      <tr><td><b>VAQIRA</b></td><td>139 个有公开收入的产品：最低 $2 / P10 $860 / P25 $4,565 / <b>中位 $11,806</b> / P75 $32,416 / P90 $83,530 / 最高 $1,000,000；<b>不到 $5k 的占 30%</b>，不到 $20k 的占 63%</td><td><span class="pill pill-acc">第三方追踪</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 1 · 独立产品月收入分布（VAQIRA 2026-12-22 期）</div>
+      <div class="s">139 个有创始人公开收入的产品样本（其中 6 个金额为约数）· 合计约 $6,273,276 / 月 · 样本本身有正向筛选偏差（只收录愿意晒收入的）</div>
+    </div>
+    <div class="chart-wrap"><canvas id="ch1"></canvas></div>
+  </div>
+
+  <div class="insight r"><b>别被 $1,000,000 那个数骗了。</b>最高那一档只有 11 个产品（8%），而不到 $5k 的有 41 个（30%）。中位 $11,806 看起来很美，但它是"已经跑出来并愿意公开"的样本——真实分布比这更靠左。</div>
+
+  <h3>把收入目标换算成"需要多少个付费用户"</h3>
+  <p>这是可复现度最直接的换算。汇率基准 1 USD ≈ 6.6986 CNY（2026-12-15 欧洲央行参考汇率）。</p>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 2 · 达到目标 MRR 所需的付费用户数（定价 $19 / 月）</div>
+      <div class="s">对照锚点：$1,000 ≈ ¥6,700 · $5,000 ≈ ¥3.35 万 · $11,800 ≈ ¥7.9 万（全榜中位）· $27,100 ≈ ¥18.2 万（开源类中位）</div>
+    </div>
+    <div class="chart-wrap h-sm"><canvas id="ch2"></canvas></div>
+  </div>
+
+  <table class="avoid-break">
+    <thead><tr><th>目标月收入</th><th class="num">@$9/月</th><th class="num">@$19/月</th><th class="num">@$29/月</th><th>参考</th></tr></thead>
+    <tbody>
+      <tr><td>$1,000（≈¥6,700）</td><td class="num">112</td><td class="num"><b>53</b></td><td class="num">35</td><td>第一个像样的里程碑</td></tr>
+      <tr><td>$3,000（≈¥2 万）</td><td class="num">334</td><td class="num"><b>158</b></td><td class="num">104</td><td>超过多数国内接单月收入</td></tr>
+      <tr><td>$5,000（≈¥3.35 万）</td><td class="num">556</td><td class="num"><b>264</b></td><td class="num">173</td><td>可养一个兼职</td></tr>
+      <tr><td>$11,800（全榜中位）</td><td class="num">1,312</td><td class="num"><b>622</b></td><td class="num">407</td><td>已属前 25%</td></tr>
+      <tr><td>$27,100（开源类中位）</td><td class="num">3,012</td><td class="num"><b>1,427</b></td><td class="num">935</td><td>需要系统性获客</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 3 · 公开可核验的"开源 + 托管订阅"收入锚点</div>
+      <div class="s">单位：美元 / 月 · 对数坐标（跨度三个数量级） · 收入为创始人公开口径（VAQIRA 收录 + 官方页面） · 开源 / 可自托管子集共 8 个</div>
+    </div>
+    <div class="chart-wrap h-md"><canvas id="ch3"></canvas></div>
+  </div>
+
+  <div class="insight v"><b>唯一公开的完整漏斗：</b>Healthchecks.io 经营 11 年，<b>259,000 个免费账号</b>换来 <b>MRR $32,600</b>，并把 5% 的 MRR 捐给开源项目。按 $15/月折算约 2,000 个付费用户，即<b>免费转付费约 0.8%</b>。这就是"开源免费版引流 + 托管订阅"的真实转化量级——不是 5%，是 0.8%。</div>
+
+  <div class="foot-meta">
+    <b>来源：</b>TrustMRR 与 Stripe Atlas 数据经 stealwhatworks.com 转述（2026-09）；ChartMogul 六年 ARR 分布；VAQIRA 139 样本由本报告实时抓取自行统计（最近秩法）；Healthchecks.io 取自官方 about 页。完整来源清单见第 09 章。
+  </div>
+</section>

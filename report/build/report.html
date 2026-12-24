@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>GitHub 开源变现：盈利模式与可复现度研究报告</title>
+<script src="chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#16141f; --sub:#4a4658; --muted:#7a7690; --line:#e6e3f0;
+  --card:#f7f6fb; --white:#fff;
+  --accent:#7c3aed; --accent2:#06b6d4; --lime:#84cc16; --amber:#f59e0b; --rose:#f43f5e;
+  --ok:#2e7d32; --warn:#e65100; --bad:#c62828;
+}
+*{ -webkit-print-color-adjust:exact; print-color-adjust:exact; box-sizing:border-box; }
+@page{ size:A4 portrait; margin:15mm 12mm 14mm 12mm; }
+html,body{ margin:0; padding:0; }
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Microsoft YaHei','Segoe UI','Helvetica Neue',Arial,sans-serif;
+  color:var(--ink); font-size:10.2pt; line-height:1.58; -webkit-font-smoothing:antialiased;
+}
+@media screen{
+  html{background:#d0d0d0;}
+  body{margin:0;padding:20px 0;}
+  body>section{width:210mm;min-height:297mm;margin:0 auto 20px;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.18);overflow:hidden;}
+  body>section.cover{width:210mm;margin:0 auto 20px;}
+  .cover{border-radius:0;}
+}
+.page-break{ page-break-after:always; }
+.avoid-break{ page-break-inside:avoid; }
+
+/* ---------- cover ---------- */
+.cover{
+  height:267mm; margin:0 -12mm 0 -12mm; padding:19mm 18mm;
+  background:linear-gradient(135deg,#150e2e 0%,#33195f 42%,#6d28d9 100%);
+  color:#fff; position:relative; overflow:hidden;
+}
+.cover::before{content:'';position:absolute;width:220mm;height:220mm;border-radius:50%;
+  background:radial-gradient(circle,rgba(6,182,212,.28),transparent 68%);top:-90mm;right:-70mm;}
+.cover::after{content:'';position:absolute;width:180mm;height:180mm;border-radius:50%;
+  background:radial-gradient(circle,rgba(132,204,22,.18),transparent 70%);bottom:-70mm;left:-60mm;}
+.cover-inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;}
+.tag{display:inline-block;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 14px;
+  font-size:8.5pt;letter-spacing:3px;font-weight:600;}
+.cover h1{font-size:34pt;line-height:1.18;font-weight:700;letter-spacing:-1px;margin:26mm 0 6mm;}
+.cover h1 em{font-style:normal;color:#c4b5fd;}
+.cover .sub{font-size:12.5pt;line-height:1.6;color:rgba(255,255,255,.82);max-width:150mm;}
+.cover-meta{margin-top:auto;display:flex;gap:10mm;align-items:flex-end;}
+.cm{min-width:30mm;}
+.cm .n{font-size:22pt;font-weight:700;line-height:1;}
+.cm .n small{font-size:11pt;font-weight:500;opacity:.8;}
+.cm .l{font-size:8pt;letter-spacing:1.6px;opacity:.7;margin-top:3px;}
+.badge{position:absolute;right:0;bottom:0;font-size:8.5pt;opacity:.55;letter-spacing:2px;}
+
+/* ---------- toc ---------- */
+.toc-wrap{padding-top:6mm;}
+.eyebrow{font-size:9pt;font-weight:700;letter-spacing:3px;color:var(--accent);margin-bottom:5px;}
+h2.sec{font-size:19pt;font-weight:700;letter-spacing:-.5px;margin:0 0 4px;}
+.rule{width:46px;height:4px;background:var(--accent);border-radius:2px;margin:10px 0 16px;}
+.lead{font-size:11pt;color:var(--sub);line-height:1.7;margin-bottom:16px;max-width:172mm;}
+.toc{list-style:none;padding:0;margin:0;}
+.toc li{display:flex;align-items:baseline;gap:8px;padding:7.5px 0;border-bottom:1px dashed var(--line);}
+.toc a{color:var(--ink);text-decoration:none;font-weight:600;font-size:10.8pt;}
+.toc a:hover{color:var(--accent);}
+.toc .no{font-size:9pt;font-weight:700;color:var(--accent);min-width:16mm;}
+.toc .ds{font-size:9pt;color:var(--muted);margin-left:auto;text-align:right;}
+.toc .pg{font-size:9.5pt;font-weight:700;color:var(--accent);min-width:9mm;text-align:right;font-variant-numeric:tabular-nums;}
+
+/* ---------- kpi ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0 18px;}
+.kpi{background:var(--card);border-radius:11px;padding:11px 12px;border:1px solid var(--line);}
+.kpi .v{font-size:19pt;font-weight:700;line-height:1.05;color:var(--accent);}
+.kpi .v small{font-size:10pt;font-weight:600;color:var(--muted);}
+.kpi .l{font-size:8pt;letter-spacing:.8px;color:var(--muted);margin-top:5px;font-weight:600;}
+.kpi .d{font-size:8.2pt;color:var(--muted);margin-top:3px;line-height:1.45;}
+
+/* ---------- chart ---------- */
+.chart-card{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0 18px;background:var(--white);}
+.chart-head{padding:9px 13px 8px;border-bottom:1px solid var(--line);background:#fbfaff;}
+.chart-head .t{font-size:10.6pt;font-weight:700;display:flex;align-items:center;gap:8px;}
+.chart-head .t::before{content:'';width:4px;height:14px;background:var(--accent);border-radius:2px;}
+.chart-head .s{font-size:8.6pt;color:var(--muted);margin-top:3px;padding-left:12px;}
+.chart-wrap{padding:12px 13px 6px;height:64mm;}
+.chart-wrap.tall{height:78mm;}
+.chart-wrap.h-sm{height:58mm;}
+.chart-wrap.h-md{height:70mm;}
+.chart-wrap.h-lg{height:86mm;}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;font-size:8.8pt;margin:10px 0 16px;}
+th{background:#f2f0f9;color:var(--sub);font-weight:700;text-align:left;padding:7px 8px;border-bottom:1.5px solid var(--accent);font-size:8.4pt;letter-spacing:.3px;}
+td{padding:5.5px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5;}
+tbody tr:nth-child(even){background:#fbfaff;}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:7.6pt;font-weight:700;white-space:nowrap;}
+.pill-bad{background:#ffebee;color:#c62828;} .pill-warn{background:#fff3e0;color:#e65100;}
+.pill-ok{background:#e8f5e9;color:#2e7d32;} .pill-good{background:#e3f2fd;color:#1565c0;}
+.pill-best{background:#f3e5f5;color:#6a1b9a;}
+.pill-acc{background:#ede9fe;color:#5b21b6;}
+
+/* ---------- callouts ---------- */
+.insight{border-left:4px solid var(--amber);background:#fffbeb;border-radius:0 9px 9px 0;padding:11px 14px;margin:13px 0;font-size:9.6pt;line-height:1.62;}
+.insight b{color:#92400e;}
+.insight.v{border-left-color:var(--accent);background:#f5f3ff;}
+.insight.v b{color:#5b21b6;}
+.insight.r{border-left-color:var(--rose);background:#fff1f2;}
+.insight.r b{color:#9f1239;}
+h3{font-size:12.2pt;font-weight:700;margin:20px 0 8px;padding-left:9px;border-left:3px solid var(--accent);}
+h4{font-size:10.6pt;font-weight:700;margin:14px 0 6px;color:var(--sub);}
+p{margin:0 0 9px;}
+ul{margin:0 0 10px;padding-left:19px;}
+li{margin-bottom:5px;}
+code{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:8.8pt;
+  font-family:'SF Mono',Consolas,'Courier New',monospace;}
+a{color:var(--accent);text-decoration:none;word-break:break-all;}
+.src{font-size:8pt;color:var(--muted);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.mini{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fbfaff;}
+.mini .h{font-size:9.6pt;font-weight:700;margin-bottom:5px;}
+.mini .b{font-size:8.8pt;color:var(--sub);line-height:1.55;}
+.concl{background:linear-gradient(135deg,#150e2e,#4c1d95);color:#fff;border-radius:13px;padding:16px 18px;margin:16px 0;}
+.concl h3{color:#fff;border-left-color:#a78bfa;margin-top:0;}
+.concl p,.concl li{color:rgba(255,255,255,.88);}
+.tk{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);}
+.tk .n{font-size:15pt;font-weight:700;color:var(--accent);min-width:11mm;}
+.tk .tx{font-size:9.7pt;line-height:1.6;}
+.tk .tx b{display:block;margin-bottom:2px;}
+.foot-meta{margin-top:13px;padding-top:9px;border-top:1px solid var(--line);font-size:7.8pt;color:var(--muted);line-height:1.55;}
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover page-break">
+  <div class="cover-inner">
+    <span class="tag">DEEP RESEARCH · 2026-12-23</span>
+    <h1>GitHub 开源变现<br><em>盈利模式与可复现度</em></h1>
+    <p class="sub">基于 9 次子智能体并行调研与 GitHub API 实时数据，对 12 个变现方向做可复现度排序<br>并给出针对中国大陆个人开发者的 30 天执行清单</p>
+    <div class="cover-meta">
+      <div class="cm"><div class="n">8<small> 种</small></div><div class="l">盈利模式</div></div>
+      <div class="cm"><div class="n">6<small> 份</small></div><div class="l">子智能体报告</div></div>
+      <div class="cm"><div class="n">139<small> 个</small></div><div class="l">收入样本</div></div>
+      <div class="cm"><div class="n">100<small>%</small></div><div class="l">关键数字标源</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TOC ================= -->
+<section class="toc-wrap page-break">
+  <div class="eyebrow">CONTENTS · 目录</div>
+  <h2 class="sec">阅读导航</h2>
+  <div class="rule"></div>
+  <p class="lead">本报告按"钱从哪来 → 能不能复现 → 对你行不行"三层展开。第一部分给坐标系，第二部分逐条拆模式，第三部分给执行方案。</p>
+  <ul class="toc">
+    <li><span class="no">01</span><a href="#s1">执行摘要：七条结论</a><span class="ds">先看这个</span><span class="pg" data-sec="s1">P.3</span></li>
+    <li><span class="no">02</span><a href="#s2">可复现度坐标系：收益分布基准线</a><span class="ds">多数人赚不到钱</span><span class="pg" data-sec="s2">P.4</span></li>
+    <li><span class="no">03</span><a href="#s3">八种盈利模式：钱从哪来 + 能否复现</a><span class="ds">核心章节</span><span class="pg" data-sec="s3">P.6</span></li>
+    <li><span class="no">04</span><a href="#s4">中国大陆的三条硬约束</a><span class="ds">很多模式死在这里</span><span class="pg" data-sec="s4">P.9</span></li>
+    <li><span class="no">05</span><a href="#s5">AI 内容与短剧漫剧经济学</a><span class="ds">专项</span><span class="pg" data-sec="s5">P.11</span></li>
+    <li><span class="no">06</span><a href="#s6">Agent Skill 与 MCP 商店生态</a><span class="ds">专项</span><span class="pg" data-sec="s6">P.13</span></li>
+    <li><span class="no">07</span><a href="#s7">风险与合规红线</a><span class="ds">别碰什么</span><span class="pg" data-sec="s7">P.15</span></li>
+    <li><span class="no">08</span><a href="#s8">你的 30 天执行清单</a><span class="ds">行动方案</span><span class="pg" data-sec="s8">P.17</span></li>
+    <li><span class="no">09</span><a href="#s9">附录：核验口径与数据来源</a><span class="ds">可信度声明</span><span class="pg" data-sec="s9">P.19</span></li>
+  </ul>
+  <div class="insight v"><b>怎么读这份报告：</b>第 02 章是全文的坐标系——先接受"大多数独立产品赚不到钱"这个前提，后面的模式排序才有意义。第 03 章每种模式都给同一套字段：谁付钱、收入确定性、单笔金额、首笔时间、对你的可行性。你可以直接跳到第 08 章看行动项。</div>
+
+  <h3>一眼看懂证据强度</h3>
+  <p style="font-size:9.4pt;color:var(--sub);margin:0 0 4px;">正文里每个关键数字都带一个标记，下表是速查版（完整版见第 09 章）：</p>
+  <table class="avoid-break">
+    <thead><tr><th style="width:20%">标记</th><th style="width:26%">可信度</th><th>报告里的例子</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill pill-good">官方平台数据</span></td><td>最高，可直接引用</td><td>Stripe Atlas 中位收入同比 −23%；ChartMogul 3.3%</td></tr>
+      <tr><td><span class="pill pill-good">官方页面 / 规则</span></td><td>最高，但会随时间变</td><td>1Panel 专业版 ¥1,500；微信小程序个人虚拟支付月限额 10 万</td></tr>
+      <tr><td><span class="pill pill-acc">第三方追踪</span></td><td>中高，样本有筛选偏差</td><td>VAQIRA 139 个产品的收入分布；TrustMRR 68.3%</td></tr>
+      <tr><td><span class="pill pill-warn">从业者口径</span></td><td>中，平台不公开</td><td>红果拉新 9.5 元/单；短剧分佣 50%–80%</td></tr>
+      <tr><td><span class="pill pill-bad">未核实</span></td><td>不作结论依据</td><td>支付宝 SkillPay 实际抽成；Skillry 是否接受大陆个人主体</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= S1 ================= -->
+<section id="s1" class="page-break">
+  <div class="eyebrow">PART 01 · 执行摘要</div>
+  <h2 class="sec">七条结论</h2>
+  <div class="rule"></div>
+  <p class="lead">"赚钱"其实是两种完全不同的生意：卖产品要等流量池，卖服务/卖时间不需要。你现在的仓库是 0 star、0 粉丝、无海外收款账户，因此本文的排序完全按"可复现度"而非"天花板"来排。</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">68.3<small>%</small></div><div class="l">累计收入不足 $1,000</div><div class="d">TrustMRR 口径，独立产品全体</div></div>
+    <div class="kpi"><div class="v">$11,806</div><div class="l">月收入中位数</div><div class="d">VAQIRA 139 个有公开收入产品</div></div>
+    <div class="kpi"><div class="v">0.8<small>%</small></div><div class="l">开源免费转付费</div><div class="d">Healthchecks.io 259,000 免费账号</div></div>
+    <div class="kpi"><div class="v">179<small> 单</small></div><div class="l">月入 $1,000 所需销量</div><div class="d">Skillry 规则，$9.9 买断</div></div>
+  </div>
+
+  <div class="tk"><div class="n">1</div><div class="tx"><b>最可复现的是"卖服务"，不是"卖产品"。</b>闲鱼服务类卖家人均月成交仅 897 元、但 1,900 多万人在挂——这说明靠服务不靠流量池就能开张；反观产品型，30 天内几乎不可能有自然流量。接线服务 100-200 元、定制 300-800 元、企业版 1,000 元起，这是你现有 exe 能直接对应的三档价带。</div></div>
+  <div class="tk"><div class="n">2</div><div class="tx"><b>"开源 + 托管订阅"天花板最高，但需要持续流量。</b>VAQIRA 里明确标"开源/可自托管"的 8 个产品中位 MRR $27,070，明显高于全榜中位 $11,806。但唯一公开的完整漏斗是 Healthchecks.io：259,000 免费账号 → MRR $32,600，免费转付费约 0.8%。</div></div>
+  <div class="tk"><div class="n">3</div><div class="tx"><b>"赞助 + 广告位"这条路对中国大陆个人基本是死的。</b>GitHub 官方文档写明"必须居住在被支持的地区才能收款"，支持列表含港澳新日印，<b>不含中国大陆</b>。国内 AI 平台给的又全是代金券不是现金（MiniMax 10%、硅基流动 ¥16、Kimi 10% 额度）。</div></div>
+  <div class="tk"><div class="n">4</div><div class="tx"><b>"Agent Skill / MCP 商店"是最贴你生态的新路，但天花板低且要分发。</b>skillry.dev 创作者拿净收入 60%，但要先买 $124.5 的 Founding Lifetime 才能上架，且非英文草稿会被重写。国内更干净的是支付宝 SkillPay：平台 0 费 + 即刻收 1%。</div></div>
+  <div class="tk"><div class="n">5</div><div class="tx"><b>AI 短剧/漫剧是彩票生意。</b>2026 上半年抖音端 AI 漫剧新剧 22.19 万部，破亿爆款率 0.48%，能摸到盈亏线的仅 1.3%；红果 AI 漫剧万播收益已跌到 1-2 元。这条链上确定性高的是"代做接单"和"做工具卖课"，不是内容分账。</div></div>
+  <div class="tk"><div class="n">6</div><div class="tx"><b>你的工具有一条别人还没占的位：Windows 原生自动化。</b>VAQIRA"中国独立开发者"分类只有 4 条产品，但口径需修正——Skillry $12,037 是"近 30 天收入"（含买断），同期 MRR 仅 $3,918；无为修仙传 $5,179 是 Steam 游戏上线 30 天净收入；TwitterShots $1,000 是 MRR；桌面新宠 $12.53 是近 30 天收入，后三者均非 Skill 商店收入。竞争位置仍空缺。但注意：不要把"薅羊毛"本身出海，那会同时踩平台 ToS 和支付方风控，要卖通用能力。</div></div>
+  <div class="tk"><div class="n">7</div><div class="tx"><b>有一批模式直接死在合规和收款上。</b>Stripe 不接受中国大陆主体；Lemon Squeezy 2026-11-16 已停止新店注册；"境外服务器免备案"不等于免监管；网盘转售他人课程已有侵犯著作权罪的法院判决。</div></div>
+
+  <div class="insight"><b>一个反直觉但关键的信号：</b>在 VAQIRA 有公开收入的产品里，"开源"子集的中位 MRR 高于全榜中位约 2.3 倍。这说明开源不是变现障碍，而是分发优势——前提是你能持续获得流量或持续交付可复用资产。</div>
+</section>
+
+<!-- ================= S2 ================= -->
+<section id="s2" class="page-break">
+  <div class="eyebrow">PART 02 · 可复现度坐标系</div>
+  <h2 class="sec">收益分布基准线</h2>
+  <div class="rule"></div>
+  <p class="lead">在讨论任何模式之前，先校准预期。下面四组数据来自 TrustMRR、Stripe Atlas、ChartMogul 与 VAQIRA，共同指向同一个结论：独立开发的期望值远低于直觉。</p>
+
+  <table class="avoid-break">
+    <thead><tr><th style="width:22%">数据源</th><th>事实</th><th style="width:14%">口径</th></tr></thead>
+    <tbody>
+      <tr><td><b>TrustMRR</b></td><td>68.3% 的产品累计验证收入不足 <b>$1,000</b>；1,350 个 AI 产品中位月收入仅 <b>$190</b>；24.6% 过 $1,000，5.4% 过 $10,000，0.5% 过 $100,000</td><td><span class="pill pill-good">官方平台数据</span></td></tr>
+      <tr><td><b>Stripe Atlas</b></td><td>独立创始人中位 6 个月收入<b>同比 -23%</b>，top 10% 反而 <b>+19%</b>；头部/中位差距从 34 倍扩大到 <b>61 倍</b>；B2B 中位收入是 B2C 的 4 倍以上</td><td><span class="pill pill-good">官方平台数据</span></td></tr>
+      <tr><td><b>ChartMogul</b></td><td>最终做到 $1M ARR 的公司里，只有 <b>3.3% 在 1 年内</b>达成，13.4% 用 3 年，25.1% 用 5 年</td><td><span class="pill pill-good">官方平台数据</span></td></tr>
+      <tr><td><b>VAQIRA</b></td><td>139 个有公开收入的产品：最低 $2 / P10 $860 / P25 $4,565 / <b>中位 $11,806</b> / P75 $32,416 / P90 $83,530 / 最高 $1,000,000；<b>不到 $5k 的占 30%</b>，不到 $20k 的占 63%</td><td><span class="pill pill-acc">第三方追踪</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 1 · 独立产品月收入分布（VAQIRA 2026-12-22 期）</div>
+      <div class="s">139 个有创始人公开收入的产品样本（其中 6 个金额为约数）· 合计约 $6,273,276 / 月 · 样本本身有正向筛选偏差（只收录愿意晒收入的）</div>
+    </div>
+    <div class="chart-wrap"><canvas id="ch1"></canvas></div>
+  </div>
+
+  <div class="insight r"><b>别被 $1,000,000 那个数骗了。</b>最高那一档只有 11 个产品（8%），而不到 $5k 的有 41 个（30%）。中位 $11,806 看起来很美，但它是"已经跑出来并愿意公开"的样本——真实分布比这更靠左。</div>
+
+  <h3>把收入目标换算成"需要多少个付费用户"</h3>
+  <p>这是可复现度最直接的换算。汇率基准 1 USD ≈ 6.6986 CNY（2026-12-15 欧洲央行参考汇率）。</p>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 2 · 达到目标 MRR 所需的付费用户数（定价 $19 / 月）</div>
+      <div class="s">对照锚点：$1,000 ≈ ¥6,700 · $5,000 ≈ ¥3.35 万 · $11,800 ≈ ¥7.9 万（全榜中位）· $27,100 ≈ ¥18.2 万（开源类中位）</div>
+    </div>
+    <div class="chart-wrap h-sm"><canvas id="ch2"></canvas></div>
+  </div>
+
+  <table class="avoid-break">
+    <thead><tr><th>目标月收入</th><th class="num">@$9/月</th><th class="num">@$19/月</th><th class="num">@$29/月</th><th>参考</th></tr></thead>
+    <tbody>
+      <tr><td>$1,000（≈¥6,700）</td><td class="num">112</td><td class="num"><b>53</b></td><td class="num">35</td><td>第一个像样的里程碑</td></tr>
+      <tr><td>$3,000（≈¥2 万）</td><td class="num">334</td><td class="num"><b>158</b></td><td class="num">104</td><td>超过多数国内接单月收入</td></tr>
+      <tr><td>$5,000（≈¥3.35 万）</td><td class="num">556</td><td class="num"><b>264</b></td><td class="num">173</td><td>可养一个兼职</td></tr>
+      <tr><td>$11,800（全榜中位）</td><td class="num">1,312</td><td class="num"><b>622</b></td><td class="num">407</td><td>已属前 25%</td></tr>
+      <tr><td>$27,100（开源类中位）</td><td class="num">3,012</td><td class="num"><b>1,427</b></td><td class="num">935</td><td>需要系统性获客</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 3 · 公开可核验的"开源 + 托管订阅"收入锚点</div>
+      <div class="s">单位：美元 / 月 · 对数坐标（跨度三个数量级） · 收入为创始人公开口径（VAQIRA 收录 + 官方页面） · 开源 / 可自托管子集共 8 个</div>
+    </div>
+    <div class="chart-wrap h-md"><canvas id="ch3"></canvas></div>
+  </div>
+
+  <div class="insight v"><b>唯一公开的完整漏斗：</b>Healthchecks.io 经营 11 年，<b>259,000 个免费账号</b>换来 <b>MRR $32,600</b>，并把 5% 的 MRR 捐给开源项目。按 $15/月折算约 2,000 个付费用户，即<b>免费转付费约 0.8%</b>。这就是"开源免费版引流 + 托管订阅"的真实转化量级——不是 5%，是 0.8%。</div>
+
+  <div class="foot-meta">
+    <b>来源：</b>TrustMRR 与 Stripe Atlas 数据经 stealwhatworks.com 转述（2026-09）；ChartMogul 六年 ARR 分布；VAQIRA 139 样本由本报告实时抓取自行统计（最近秩法）；Healthchecks.io 取自官方 about 页。完整来源清单见第 09 章。
+  </div>
+</section>
+
+<!-- ================= S3 ================= -->
+<section id="s3" class="page-break">
+  <div class="eyebrow">PART 03 · 核心章节</div>
+  <h2 class="sec">八种盈利模式</h2>
+  <div class="rule"></div>
+  <p class="lead">每种模式按同一套字段拆解：谁付钱、收入确定性、单笔金额、首笔时间、对你的可行性。先看总览，再逐条展开。</p>
+
+  <table class="avoid-break">
+    <thead><tr><th style="width:4%">#</th><th style="width:20%">模式</th><th style="width:16%">谁付钱</th><th style="width:12%">收入确定性</th><th style="width:12%">首笔时间</th><th style="width:12%">天花板</th><th>对你</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><b>卖服务 / 接单</b></td><td>客户</td><td><span class="pill pill-ok">确定性</span></td><td>1-4 周</td><td>中</td><td><span class="pill pill-ok">可行 · 今天就能开始</span></td></tr>
+      <tr><td>2</td><td><b>数字产品</b>（脚本/模板/Skill 包）</td><td>散客</td><td><span class="pill pill-warn">概率性</span></td><td>2-6 周</td><td>低</td><td><span class="pill pill-ok">可行 · 零成本</span></td></tr>
+      <tr><td>3</td><td><b>Agent Skill / MCP 商店</b></td><td>订阅用户</td><td><span class="pill pill-warn">概率性</span></td><td>1-3 个月</td><td>低</td><td><span class="pill pill-good">推荐 · 生态匹配</span></td></tr>
+      <tr><td>4</td><td><b>资源 / 导航站</b></td><td>广告主 / 收录方</td><td><span class="pill pill-warn">概率性</span></td><td>1-3 个月</td><td>中</td><td><span class="pill pill-warn">需流量</span></td></tr>
+      <tr><td>5</td><td><b>CPS 返佣 / 联盟</b></td><td>平台</td><td><span class="pill pill-ok">确定性</span></td><td>即时-数周</td><td>低</td><td><span class="pill pill-good">可行 · 单价低</span></td></tr>
+      <tr><td>6</td><td><b>to B 私有化 / 商业版</b></td><td>企业</td><td><span class="pill pill-ok">确定性</span></td><td>1-3 个月</td><td><span class="pill pill-best">高</span></td><td><span class="pill pill-warn">需个体户 + 资质</span></td></tr>
+      <tr><td>7</td><td><b>开源 + 云托管订阅</b></td><td>订阅用户</td><td><span class="pill pill-warn">概率性</span></td><td>3-6 个月</td><td><span class="pill pill-best">高</span></td><td><span class="pill pill-warn">需持续流量与运维</span></td></tr>
+      <tr><td>8</td><td><b>赞助 + 广告位</b></td><td>赞助商</td><td><span class="pill pill-bad">极不确定</span></td><td>6 个月+</td><td><span class="pill pill-bad">极低</span></td><td><span class="pill pill-bad">大陆基本不可行</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 4 · 12 个方向的综合可复现度评分（1-5）</div>
+      <div class="s">评分维度：流量依赖度 · 技术与资质门槛 · 首笔收入时间 · 收入确定性 · 对单人开发者的运维负担</div>
+    </div>
+    <div class="chart-wrap tall"><canvas id="ch4"></canvas></div>
+  </div>
+
+  <div class="insight r"><b>顺带说明"量化 / 交易服务"为什么只给 1 分：</b>这个方向热度并不低——vn.py <b>46,837★</b>（MIT）、abu <b>19,450★</b>（GPL-3.0）、Qbot <b>18,951★</b>（MIT）、czsc <b>6,743★</b>（<b>未声明许可证，默认不可商用</b>）（GitHub API，2026-12-23 快照）。但公开渠道<b>没有任何可核实的实盘盈利证据</b>：星数只代表关注度，不代表收入，更不代表能收钱。</div>
+
+  <h3>1 · 卖服务 / 接单 <span class="pill pill-ok">可复现度最高</span></h3>
+  <p>这是唯一一条<b>不依赖流量池</b>的路：需求方会主动来找你，前提是你能把交付能力说清楚。</p>
+  <table class="avoid-break">
+    <thead><tr><th style="width:18%">渠道</th><th>真实数据</th></tr></thead>
+    <tbody>
+      <tr><td>闲鱼</td><td>2026 上半年卖家人均月成交 <b>897 元</b>，但服务发布者有 <b>1,900 多万人</b>；咨询转化率 <b>4%-10%</b>（10-25 条咨询换 1 单）；服务费成交额 0.6%，新建鱼小铺 1.6%</td></tr>
+      <tr><td>闲鱼价格锚</td><td>Python 爬虫/数据采集 <b>80-600</b>，复杂定制到 1,200；技术综合单平均 600+，做熟后自设 2,000 起接</td></tr>
+      <tr><td>猪八戒 / 垂直外包</td><td>猪八戒 11 条咨询成 4 单、客单 300-800；垂直外包 8 条咨询成 3 单、客单 <b>600-2,400</b>，其中两单 30 天后仍在合作</td></tr>
+      <tr><td>程序员客栈</td><td>个人入驻免费，但经验门槛<b>官方两处口径不一致</b>（签约页写"正式工作 1 年以上且满 24 岁"，帮助文档写"至少 2 年"）；普通号同时只能接 1 单；个人版会员 149 元/月（最低买 3 个月）；<b>权重低于 0 无法接单</b>，中途退出 / 跳单后买回权重 200–5,000 元</td></tr>
+      <tr><td>FastGPT 官方报价</td><td>技术服务费 <b>¥2,000-3,000 / 人/天</b></td></tr>
+      <tr><td>OpenClaw 部署</td><td>远程部署 <b>100-200 元</b>，上门 400-500 元（媒体市场调查价，离散且随时效变化）</td></tr>
+      <tr><td>Dify / n8n 私有化</td><td>官方无统一私有化报价（社区版免费、企业版定制）；市场零散报价约 <b>¥1,500–4,500</b>，企业定制常 ¥2.99 万起</td></tr>
+    </tbody>
+  </table>
+  <div class="insight v"><b>对你的具体意义：</b>你的"一键签到"天然对应"远程配置 100-200 元"这一档，往上够得着"加指定平台定制 300-800 元"和"企业内网/多账号版 1,000 元起"。这条路不需要 star、不需要粉丝、不需要海外收款。</div>
+
+  <h3>2 · 数字产品（脚本 / 模板 / Skill 包）</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:16%">平台</th><th style="width:22%">创作者抽成</th><th>结算与门槛</th></tr></thead>
+    <tbody>
+      <tr><td><b>爱发电</b></td><td><b>6%</b>（1% 支付 + 5% 平台）→ 创作者得 <b>94%</b></td><td>次月 1 号入余额，可随时提现；仅需实名</td></tr>
+      <tr><td><b>itch.io</b></td><td>默认 10%，"Open Revenue Sharing" <b>可自调至 0%</b></td><td>卖家承担支付处理费；开放入驻</td></tr>
+      <tr><td>Gumroad</td><td>直接销售 <b>10% + $0.50/笔</b>；Discover 市场 30%</td><td>无月费；适合美元定价</td></tr>
+      <tr><td>小报童</td><td>服务费 <b>15%</b> + 提现代申报税约 6.1%</td><td>每周四结算；实名</td></tr>
+      <tr><td>知识星球</td><td>微信支付个人 <b>20%</b>（年收入&lt;10 万），超 10 万部分 10%，另加 0.6% 通道费；iOS 星球豆合计 <b>37%</b></td><td>90 天结算</td></tr>
+      <tr><td>淘宝</td><td>保证金通常 1,000 元起</td><td>虚拟类目需资质</td></tr>
+      <tr><td>闲鱼</td><td>无保证金</td><td>虚拟商品管控严、易限流封号</td></tr>
+      <tr><td>微信小店</td><td>虚拟类目为"定向准入"</td><td>需保证金 + 资质，个人门槛高</td></tr>
+    </tbody>
+  </table>
+  <div class="insight"><b>定价结构比定价高低更重要：</b>对 308 个有公开收入的应用统计，同时提供订阅和买断的 <b>70% 在赚钱</b>，纯订阅 59%，纯买断只有 <b>32%</b>（纯买断者典型月收入仅 $23）；另有 <b>29.3%</b> 的老的一次性产品近 30 天零回款。</div>
+
+  <h3>3 · Agent Skill / MCP 商店 <span class="pill pill-good">最贴你的生态</span></h3>
+  <p>详见第 06 章。核心机制：Skill 定价 $4.90-12.90，创作者拿净收入 <b>60%</b>；月入 $1,000 需 <b>179 单</b>，按 1% 转化率约需 <b>1.8 万次 listing 浏览/月</b>。</p>
+
+  <h3>4 · 资源 / 导航站</h3>
+  <p>静态站 + Cloudflare Pages/R2（免费）+ AdSense，月成本 ¥0-30。收入结构参考 OpenAlternative：<b>广告/赞助 65% + 特色收录 35%</b>，公开案例逐月 <b>$4,101-7,851</b>（主流 $5,000-6,500 MRR）。注意 carrot 无 LICENSE、默认不可商用，只能仿模式不能抄数据。</p>
+
+  <h3>5 · CPS 返佣 / 联盟</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:22%">类型</th><th>单价与规则</th></tr></thead>
+    <tbody>
+      <tr><td>美团 / 饿了么红包</td><td>别人领券下单你拿佣金；zwpro/coupons 已实现并加了"订阅分发"功能</td></tr>
+      <tr><td>网盘拉新</td><td>夸克移动拉新 <b>10 元/新用户</b>（2026-03-11 曾下调至 7 元，2026-09-01 已回调回 10 元，转存 0.47 元）、会员分成 30%</td></tr>
+      <tr><td>红果短剧网推</td><td>拉新 <b>9.5 元/单</b>、拉活 <b>4 元/单</b>，每周五结算。<b>公开规则未支持"私域 9 元/单"</b>——地推 / 私域不结算</td></tr>
+      <tr><td>短剧 CPS（行业整体）</td><td>国内分佣普遍 <b>50%-80%</b>，部分渠道 80%-90%；投流方:版权方 ≈ 9:1~8:2，达人至少拿 70%；周结、满 100 元提现</td></tr>
+    </tbody>
+  </table>
+
+  <h3>6 · to B 私有化 / 商业版 <span class="pill pill-best">客单价最高</span></h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:18%">项目</th><th>定价（官方页核实）</th></tr></thead>
+    <tbody>
+      <tr><td><b>1Panel</b></td><td>社区版 <b>¥0</b>（GPL-3.0）/ 专业版 <b>¥1,500 / 套</b> / 企业版 <b>¥3 万 / 套</b>（<b>截至 2026 年底</b>；官方已公告 2027-01-01 起调为 ¥2,400 / 套、¥4.8 万 / 套）</td></tr>
+      <tr><td><b>FastGPT</b></td><td>Sealos 全托管 <b>¥1 万/月起（3 个月起）、¥12 万/年起</b>；多节点 ¥2.2 万/月、¥26.4 万/年；自有服务器部署需咨询</td></tr>
+      <tr><td>JeecgBoot</td><td>开源版 Apache-2.0 免费，商业版卖企业功能与技术支持</td></tr>
+    </tbody>
+  </table>
+  <div class="insight r"><b>卡点：</b>国内 to B 要合同、发票、资质。接企业单前需注册个体工商户（软件/信息技术咨询），否则企业客户拿不到发票、单会丢；注册后还要记账报税（零申报也要做）。</div>
+
+  <h3>7 · 开源 + 云托管订阅 <span class="pill pill-best">天花板最高</span></h3>
+  <p>案例与收入见图 3。VAQIRA 收录的开源/可自托管产品共 8 个（已剔除目录站 OpenAlternative），中位 MRR $27,070，高于全榜中位 $11,806。但必须同时具备三件事：①持续获客能力 ②运维成本能覆盖 ③许可证不踩雷。</p>
+  <div class="insight r"><b>许可证是最大的非技术风险：</b>改协议必然引发 fork——Elastic→OpenSearch（AWS, 2021）、Terraform→OpenTofu（LF, 2023）、Vault→OpenBao（LF, 2024）、Redis→Valkey（LF, 2024）。2026 年超过一半新基础设施开源项目用 BSL 或变体。对策：像 n8n 用 fair-code 而非 BSL，或一开始就定位"社区版免费 + 私有化授权"（1Panel 模式），别中途改协议。</div>
+
+  <h3>8 · 赞助 + 广告位 <span class="pill pill-bad">对大陆个人不可行</span></h3>
+  <p>三个硬理由，详见第 04 章。数据上，README 广告位市场价约 <b>$3.3-3.6 CPM</b>（HackTricks 公开报价反推）；真实天花板：Redis 作者 antirez 2026-12 退出 GitHub Sponsors 时最高月均 <b>$50</b>，Starlette/Uvicorn 月下载 14 亿次赞助只有 <b>$129/月</b>。</p>
+</section>
+
+<!-- ================= S4 ================= -->
+<section id="s4" class="page-break">
+  <div class="eyebrow">PART 04 · 硬约束</div>
+  <h2 class="sec">中国大陆的三条硬约束</h2>
+  <div class="rule"></div>
+  <p class="lead">很多在海外跑通的模式，放到中国大陆个人开发者身上会直接卡死。以下每条都有一手来源。</p>
+
+  <h3>约束一 · 收款通道</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:22%">通道</th><th style="width:20%">大陆个人可用性</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><b>GitHub Sponsors</b></td><td><span class="pill pill-bad">不可用</span></td><td>官方文档原文："<b>you must reside in a supported region to receive funds</b>"；支持列表含 Hong Kong SAR、Macao SAR、Singapore、Japan、India、Indonesia、Malaysia，<b>不含中国大陆与台湾</b></td></tr>
+      <tr><td>Stripe</td><td><span class="pill pill-bad">不可用</span></td><td>不接受中国大陆主体；香港公司首年约 HK$3,895，且需年年审、审计、报税</td></tr>
+      <tr><td>Lemon Squeezy</td><td><span class="pill pill-bad">已关闭</span></td><td>2026-11-16 停止新店注册，2027-03-31 停止处理支付</td></tr>
+      <tr><td><b>Dodo Payments / Waffo Pancake</b></td><td><span class="pill pill-ok">可用</span></td><td>MoR（代收代缴全球销售税与 VAT），支持个人；$20 订阅到手约 $18.5-18.8；可人民币提现到国内卡</td></tr>
+      <tr><td>Creem / Paddle</td><td><span class="pill pill-warn">可用但不推荐</span></td><td>支持个人；Creem 社区 2026-08 起已不推荐新站</td></tr>
+      <tr><td>PayPal.cn 个人卖家</td><td><span class="pill pill-warn">可用但非 MoR</span></td><td>境外收款 4.40% + $0.30；销售税与 VAT 要自己处理</td></tr>
+      <tr><td>Payoneer</td><td><span class="pill pill-ok">可用</span></td><td>提现到国内人民币 1%-4%；年收款 &lt;$6,000 收 $29.95 账户年费</td></tr>
+      <tr><td>支付宝 Vibe Pay</td><td><span class="pill pill-ok">可用</span></td><td>官方：个人与企业均可申请，收费方式为"额度包 · 次数"</td></tr>
+      <tr><td>微信小程序虚拟支付</td><td><span class="pill pill-warn">有条件</span></td><td>官方：个人主体 + 类目含"工具" + 已认证备案可开通，<b>全终端月支付限额 10 万元</b>；费率 Android 1%、iOS 12%；不支持需电信业务资质的服务；连续订阅在支付宝侧需企业主体</td></tr>
+      <tr><td>爱发电</td><td><span class="pill pill-ok">可用</span></td><td>创作者获收入 94%</td></tr>
+    </tbody>
+  </table>
+
+  <h3>约束二 · 资质与税务</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:26%">事项</th><th>要求</th></tr></thead>
+    <tbody>
+      <tr><td>个人可做</td><td>内容分成、带货、支付宝 Vibe Pay 个人收款、工具类小程序虚拟支付（月限额 10 万）</td></tr>
+      <tr><td>需个体户 / 企业</td><td>实物电商、微信支付商户号、连续订阅、平台型业务、承接企业单（否则开不出发票）</td></tr>
+      <tr><td>ICP 许可证</td><td>《互联网信息服务管理办法》（国务院令 292 号）：经营性（有偿提供信息、网页制作）须许可，非经营性须备案且<b>不得从事有偿服务</b>。依托微信/支付宝的小程序、公众号、视频号、线上店铺且无独立平台的<b>无需办理</b>；自营独立网站卖自己的服务也无需；做"第三方入驻平台"才需要且须公司</td></tr>
+      <tr><td>税务</td><td>平台按劳务报酬代扣个税 ≠ 完税（次年 3-6 月需汇算）；小规模纳税人<b>月销售额 10 万以下免增值税</b>、3% 征收率减按 1%（执行至 2027-12-31）；<b>2026-11-01 起</b>企业付自然人软件 / 设计 / 咨询等七类服务费要按次（或按日）1000 元起征代扣增值税；境外收入需自行申报</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="page-break-before:always;">约束三 · 平台协议</h3>
+  <ul>
+    <li><b>用 CDP 读本机登录态做自动化，可能违反平台用户协议</b>，被判"外挂/批量控制"即封号。</li>
+    <li>闲鱼卖 API token 被反复判违规：闲鱼值 &lt;80 禁卖 7 天、&lt;60 禁言禁售 2 周；除基础交易费 0.6% 外还有闲鱼币抵扣 5%、推广 3% 起。</li>
+    <li>小红书买手规则（2026-11-07 生效）禁止买卖/出租账号、批量注册控制多账号。</li>
+    <li><b>不要把"薅羊毛"直接出海</b>：豆包/MiniMax 的登录态和签到规则只适用于国内，包装成海外 SaaS 既违反平台条款，也容易进入 MoR 的受限品类。要卖就卖通用自动化能力。</li>
+  </ul>
+
+  <h3>约束的解法：三种主体形态对照</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:16%">形态</th><th style="width:26%">能做什么</th><th>成本与代价</th></tr></thead>
+    <tbody>
+      <tr><td><b>纯个人</b></td><td>接单、个人收款、卖数字产品、支付宝 SkillPay（0 费）、爱发电 / itch.io / Gumroad（MoR）</td><td>开不出发票 → 拿不到企业单；无自动续费能力；个税需自行申报</td></tr>
+      <tr><td><b>个体工商户</b></td><td>加开票能力 → 可承接企业单；可申请微信支付商户号、连续订阅、ICP 相关业务</td><td>需记账报税（零申报也要做）；注册与维护成本按地区不同</td></tr>
+      <tr><td><b>公司主体</b></td><td>第三方入驻平台、ICP 许可证、部分 MoR 平台的开票与合规要求</td><td>维护成本最高；跨境收款仍不因此自动打通（Stripe 仍不收大陆主体）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>选主体形态的三个问题</h3>
+  <ul>
+    <li><b>未来 6 个月内会不会出现需要发票的企业客户？</b>会 → 现在就注册个体工商户；不会 → 先用个人通道跑通，把精力留给成交而不是合规。</li>
+    <li><b>要不要做连续订阅 / 自动续费？</b>要 → 需要企业主体；不要 → 全部做买断，用支付宝 Vibe Pay 或爱发电，个人即可收款。</li>
+    <li><b>会不会接收用户数据（账号、日志、文件）？</b>会 → 服务器与存储放在境内合规环境，别用"境外免备案"当理由。</li>
+  </ul>
+
+  <div class="insight v"><b>一句话总结这一章：</b>你的变现设计必须默认"人在中国大陆、只有一个支付宝/微信、没有海外主体"。任何需要 Stripe 或海外订阅的路径，都要绕一层 MoR 代理，而代理本身又有封号和拒付风险。</div>
+</section>
+
+<!-- ================= S5 ================= -->
+<section id="s5" class="page-break">
+  <div class="eyebrow">PART 05 · 专项</div>
+  <h2 class="sec">AI 内容与短剧漫剧经济学</h2>
+  <div class="rule"></div>
+  <p class="lead">工具链早已闭环，但"工具 ≠ 钱"。这条链上确定性最高的不是做剧，是代做接单与卖工具。</p>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 5 · 红果短剧万次播放收益的单边下滑</div>
+      <div class="s">单位：元 / 万次播放 · 2023-2024 取区间中位，2026 取区间中位 · 行业从业者口径，非官方公开数字</div>
+    </div>
+    <div class="chart-wrap"><canvas id="ch5"></canvas></div>
+  </div>
+
+  <h3>四个平台的分账规则（2026 真实数据）</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:16%">平台</th><th>关键数字</th></tr></thead>
+    <tbody>
+      <tr><td><b>红果</b>（IAA）</td><td>1.68 亿日活，上半年营收约 200 亿、广告占 97%；平台拿 60-70%，创作者拿 30-40%（普通 AI 漫剧约 20%）；<b>万播从 2023-24 的 80-100 元跌到 5-10 元，漫剧仅 1-2 元</b>；有效播放只占总播放 20-40%</td></tr>
+      <tr><td><b>抖音</b></td><td>付费内容分成 70%→<b>80%</b>；剧本保底 2-10 万（S 级 1.5 万、A 级无保底、B 级不予合作）；真人短剧保底扶持预算超 15 亿；2026-07 上线"项目撮合"（14 万编剧、5000 导演、3000 演员、22 万版权方入驻）</td></tr>
+      <tr><td><b>微信绿泡泡</b>（2026-09）</td><td>人均播放 ≥10 分钟，优质新剧最高 <b>100% 激励（90% 现金 + 10% 广告金）</b>，普通剧目最高 85%，不足 10 分钟降到 50%</td></tr>
+      <tr><td>快手</td><td>2026-05 转向 GMV 共享，配套 8 亿元资金</td></tr>
+      <tr><td>北斗智影（二创聚合）</td><td>10 万+短剧、5 万+小说授权，二创分发 TikTok/YouTube，平台给创作者最高 <b>60% 分成</b></td></tr>
+      <tr><td>火龙漫剧（腾讯视频）</td><td>AI 仿真人/3D 精品单分钟最高 1 万现金保底、独家分成系数 240%；签约作者月保底 3,000 元</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight r"><b>行业大盘：</b>2026 上半年抖音端 AI 漫剧新剧 <b>22.19 万部</b>，破亿爆款率仅 <b>0.48%</b>，能摸到盈亏线的剧目占比 <b>1.3%</b>；每天上万部漫剧提交，只有约 <b>30 部</b>赚钱。</div>
+
+  <h3>海外 AI 短剧的成本与回本线</h3>
+  <ul>
+    <li>10 集短剧成本：<b>$500</b>（个人）/ <b>$2,000</b>（2-3 人小团队）/ <b>$8,000</b>（5+ 人工作室）</li>
+    <li><b>平台分成是最大盈利变量</b>：80% 分成下 $2,000 的剧约需 <b>6,250 付费观众</b>回本（约 12.5 万总播放 × 5% 付费墙转化）；15% 分成下需 <b>33,300 人</b>——差 5 倍</li>
+    <li><b>人力占预算 60-75%</b>，不是 AI 工具订阅费</li>
+    <li>720P 算力约 1-1.6 元/秒；精品漫剧每分钟 500-1,000 元、一部 3-4 万</li>
+  </ul>
+
+  <h3>工具链许可证（能不能商用的第一道门）<span style="font-weight:600;color:var(--muted);font-size:9pt;">star 与许可证均为 2026-12-23 GitHub API 快照</span></h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:26%">项目</th><th style="width:9%">★</th><th style="width:18%">许可证</th><th>商用</th></tr></thead>
+    <tbody>
+      <tr><td>harry0703/MoneyPrinterTurbo</td><td>150,328</td><td>MIT</td><td><span class="pill pill-ok">可以</span></td></tr>
+      <tr><td>HBAI-Ltd/Toonflow-app</td><td>25,036</td><td>MIT（v1.0.8 前 AGPL）</td><td><span class="pill pill-ok">可以</span></td></tr>
+      <tr><td>chatfire-AI/huobao-drama</td><td>18,605</td><td>CC BY-NC-SA 4.0</td><td><span class="pill pill-bad">禁商用 · 需书面授权</span></td></tr>
+      <tr><td>FujiwaraChoki/MoneyPrinter</td><td>14,342</td><td>MIT</td><td><span class="pill pill-ok">可以</span></td></tr>
+      <tr><td>zenstory-ai/oh-story</td><td>9,679</td><td>MIT</td><td><span class="pill pill-ok">可以</span></td></tr>
+      <tr><td>RayVentura/ShortGPT</td><td>8,280</td><td>MIT</td><td><span class="pill pill-ok">可以</span></td></tr>
+      <tr><td>ddean2009/MoneyPrinterPlus</td><td>7,470</td><td>GPL-3.0</td><td><span class="pill pill-warn">须履行 GPL 义务</span></td></tr>
+      <tr><td>yi1108/printfilm</td><td>7,077</td><td>MIT</td><td><span class="pill pill-ok">可以</span></td></tr>
+      <tr><td>zenstory-ai/drama-skills</td><td>6,131</td><td>MIT</td><td><span class="pill pill-ok">可以</span></td></tr>
+      <tr><td>iniwap/AIWriteX</td><td>2,473</td><td>Apache-2.0 + NOTICE</td><td><span class="pill pill-bad">禁对外提供服务</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>变现环节单价速查</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:26%">环节</th><th>单价 / 规则</th></tr></thead>
+    <tbody>
+      <tr><td>小说稿费（番茄）</td><td>广告分成 55%；CPM 新人 0.5-3 元/千次、优质 5-15；短故事 80-500 元/千字、中短 100-700 元/千字（10:0 作者全拿）；日更 4000 字全勤 600 元 + 收益 5%</td></tr>
+      <tr><td>小说改编短剧</td><td>番茄累计约 7,000 部小说授权改编、2026 计划投 20 亿；<b>制作方最高分净收益 90%</b>；月收入达 1/2/3 万再奖 10%/20%/30%</td></tr>
+      <tr><td>短剧 CPS</td><td>分佣 50%-80%，部分渠道 80%-90%；达人至少拿 70%；周结、满 100 元提现</td></tr>
+      <tr><td>代做接单</td><td>几十到几百元/条 —— 这条链上确定性最高的环节</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight"><b>结论：</b>个人小团队 2026 年做这个"现实但难赚钱"。能跑通、能接单、能做工具卖课；但想靠内容分成跑赢算力成本，需要极强的投流和选题能力——爆款率 0.48% 说明这是彩票。</div>
+</section>
+
+<!-- ================= S6 ================= -->
+<section id="s6" class="page-break">
+  <div class="eyebrow">PART 06 · 专项</div>
+  <h2 class="sec">Agent Skill 与 MCP 商店生态</h2>
+  <div class="rule"></div>
+  <p class="lead">这是最贴合你现有技术栈的一条路——你的签到工具本来就是一个 Node 自动化脚本。但生态比想象中窄，而且真正能收到钱的平台只有四五个。</p>
+
+  <div class="chart-card avoid-break">
+    <div class="chart-head">
+      <div class="t">图 6 · 技能 / 数字产品平台的抽成对比</div>
+      <div class="s">单位：平台抽成百分比 · 均为 2026-12 官方费率页口径 · Gumroad 另收 $0.50/笔，支付宝 SkillPay 的 1% 为即时到账通道费口径</div>
+    </div>
+    <div class="chart-wrap h-sm"><canvas id="ch6"></canvas></div>
+  </div>
+
+  <h3>真正能收到钱的四个平台</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:15%">平台</th><th style="width:22%">创作者分成</th><th>门槛与结算</th></tr></thead>
+    <tbody>
+      <tr><td><b>支付宝 SkillPay</b><br><span class="src">skillpay.alipay.com</span></td><td>平台 0 费 + 1% 通道费<br><span class="src">（二手实测口径）</span></td><td>官方明示"成交即到账——款项实时进入开发者的支付宝账户，无需等待结算"；需支付宝实名并签《SkillPay 产品协议》《即刻收协议》；买断 ¥0.01–50，订阅周/月/季上限 ¥50。<b>0% 与 1% 未见官方费率公示</b>，来自创作者实测（InfoQ / 51CTO / 掘金）</td></tr>
+      <tr><td><b>腾讯 SkillHub</b><br><span class="src">skillhub.cloud.tencent.com/skillpay</span></td><td><b>平台 0 抽成</b>，商家自定价</td><td>官方规则原文："平台不向创作者或终端用户收取平台服务费、佣金或抽成"；支持微信支付与支付宝，<b>个人 / 企业均可接入</b>（个人需实名认证并开通收款能力）；按调用量结算</td></tr>
+      <tr><td><b>Agensi</b><br><span class="src">agensi.io/sell</span></td><td>创作者拿 <b>70%</b></td><td>免费上架、安全扫描 + 人工审核、需设置收款；订阅或买断；Stripe Connect（EEA / 英国 / 瑞士 / 直布罗陀 / 美国 / 加拿大），<b>其余地区（含中国大陆）走 Zoneless 以 USDC（Solana）结算</b>，满 $3.50 起付、售后 14 天内可付</td></tr>
+      <tr><td><b>Skillry</b><br><span class="src">skillry.dev/creators</span></td><td>净收入 <b>60%</b>（扣税费与卡费后）；定价 $4.90–12.90</td><td><b>须为 Founding Lifetime 会员</b>（抓取时促销 $124.50，原价 $249），同时最多 5 份在审；Stripe 结算，余额满 $50 次月 15 日付款；非英文内容统一改写为英文。收款仅 Stripe，是否接受中国大陆个人主体<b>官方未写明（未核实）</b></td></tr>
+      <tr><td>WorkBuddy<br><span class="src">open.workbuddy.cn/docs/monetization</span></td><td>内测 <b>1%</b></td><td>个人实名 + 微信签约；自定价，示例 ¥29 买断、¥19/月；订单 30 天后提现；7 天无理由退款</td></tr>
+      <tr><td>扣子技能商店<br><span class="src">coze.cn/skills</span></td><td><span class="pill pill-warn">费率未公示</span></td><td>商户入驻 + 内容审核；抖音/支付宝/微信按实付结算，购后 30 天；苹果渠道扣 30%</td></tr>
+      <tr><td>Skillfully<br><span class="src">skillfully.sh</span></td><td>作者自带订阅 80%，平台带来流量分 50%</td><td>申请制、非开放市场；<b>仅美加 Stripe</b></td></tr>
+    </tbody>
+  </table>
+
+  <h3>这些"官方商店"目前不是变现渠道</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:26%">商店</th><th>性质（官方条款口径）</th></tr></thead>
+    <tbody>
+      <tr><td>Cursor Marketplace</td><td>条款原文："Anysphere offers the Marketplace to publishers free of charge... the Plugin will be made available to Users at no cost."；插件必须开源且免费，人工审核</td></tr>
+      <tr><td>ClawHub</td><td>官方："ClawHub is the public skill registry for OpenClaw. It is a free service: all skills are public, open, and visible to everyone."；发布需 GitHub 账号满 1 周</td></tr>
+      <tr><td>Claude Marketplace / 插件目录</td><td>官方定义："A marketplace is a repository or directory... It's a catalog, not a hosted store."；面向企业采购，<b>未公布个人分成</b>，也未开放自助上架</td></tr>
+      <tr><td>ChatGPT GPT Store</td><td>早期 monetization 测试仅限美国少数 builder，<b>现已停止</b>；无开发者分成，只能外部结账</td></tr>
+      <tr><td>Apify Store</td><td><span class="pill pill-ok">例外</span> 创作者拿 80%（扣运行平台成本），按事件 / 订阅计费，可作 MCP 后端</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight r"><b>天花板要算清楚：</b>$9.9 的 Skill，按 Stripe 2.9% + $0.30 扣费后约剩 $5.59，创作者再拿 60% 到手 <b>$5.59</b>——月入 $1,000 需 <b>179 单</b>，月入 $5,000 需 <b>895 单</b>。Skillry 的 $0.50 是"每笔符合条件的新会员首次下载"奖励，且有封顶——每人每 UTC 月最多 6 次、终身最多 60 次，创作者每月最多 2 次，量级上基本可以忽略。这就是为什么这一章排在"卖服务"之后。</div>
+
+  <h3>真实在售的价格带</h3>
+  <ul>
+    <li><b>Agensi</b>：keyword-research $7（89 次使用，创作者收入约 $436+）、SEO Audit Pro $29、AI Reel Pipeline $12；工具型付费 Skill 中位价 <b>$9.99</b></li>
+    <li><b>Skillry</b>：Paperline Content Illustrator $4.99、160 次下载；平台 400+ Skill、22.4K 用户，多为自研设计类</li>
+    <li><b>支付宝 SkillPay</b>：市场分析 ¥49、爆款X文章 ¥49.9、紫薇-tool ¥36/周、雅思写作批改 ¥9.9/季、SQL开发规范 ¥5</li>
+    <li><b>WorkBuddy</b>：经营类工作台 ¥19/月、诉讼费测算顾问 ¥29 买断</li>
+  </ul>
+
+  <h3>MCP 怎么收费</h3>
+  <p>结论很直接：<b>MCP 收的是接口背后的稀缺资源</b>——搜索、抓取、云浏览器、OAuth 与执行，不是代码本身。独立开发者做"GitHub API 薄封装"很难收费。</p>
+  <table class="avoid-break">
+    <thead><tr><th style="width:24%">MCP</th><th>定价</th></tr></thead>
+    <tbody>
+      <tr><td>Firecrawl MCP</td><td>免费 1,000 credits；$16/月 5k、$83/月 100k、$333/月 500k（年付）、$599/月 1M</td></tr>
+      <tr><td>Bright Data MCP</td><td>5,000 次/月免费，后 $1.50/1,000 次；浏览器 $8/GB；Scale $499/月含 38.3 万结果</td></tr>
+      <tr><td>Exa / Arcade / Composio</td><td>Exa $4/1k Lite、$7/1k Auto、$12–15/1k Deep；Arcade $25/月含 600 挑战；Composio Pro $29/月含 100k 调用、超出 $0.0003/次</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight r"><b>一个必须说清的空白：</b>本轮核验<b>没有找到任何可核实的个人 MCP server 公开收入数字</b>——glama.ai、mcp.so、PulseMCP 都是目录或索引站，本身没有支付层；官方 MCP Registry 目前仍是 preview 状态，且只存"指向包本身的 metadata"，没有支付与结算机制。<b>所以"MCP 商店能赚多少"这件事，目前没有可引用的公开答案，任何声称某个 MCP 插件月入过万的说法都应先要求给出公开证据。</b></div>
+
+  <div class="insight"><b>对你的判断：</b>Skill / MCP 商店值得做，但定位是"第 1 优先的获客渠道 + 第 3 优先的收入渠道"，不是主收入。真正能收钱的是<b>带脚本/工具的专业工作流</b>（SEO、代码审查、测试、Git 自动化，$5–20 价格带），纯提示词型 SKILL.md 买一次就能转发，不值当。把 Skill 当入口、把订阅与定制服务当收入，才是这个生态里算得过来的玩法。</div>
+
+  <div class="foot-meta" style="border-top:none;padding-top:4px;margin-top:8px;">
+    <b>来源：</b>skillpay.alipay.com · skillhub.cloud.tencent.com/skillpay · rule.tencent.com · agensi.io/sell · skillry.dev/creators · open.workbuddy.cn/docs/monetization · coze.cn/skills · cursor.com/marketplace-publisher-terms · code.claude.com/docs/en/plugins/overview · docs.openclaw.ai/tools/clawhub · modelcontextprotocol.io/registry/about · firecrawl.dev/pricing · brightdata.com/ai/mcp-server · exa.ai/pricing · arcade.dev/pricing。腾讯零抽成为官方原文；支付宝费率、扣子费率、Skillry 大陆收款三项未核实，已在正文标注。
+  </div>
+</section>
+
+<!-- ================= S7 ================= -->
+<section id="s7" class="page-break">
+  <div class="eyebrow">PART 07 · 风险</div>
+  <h2 class="sec">风险与合规红线</h2>
+  <div class="rule"></div>
+  <p class="lead">这一章按"踩了就可能出事"的程度排序。前四类是刑事风险区，中间是平台封号区，最后是钱的问题。</p>
+
+  <h3>一、刑事风险区 <span class="pill pill-bad">绝对不要碰</span></h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:26%">行为</th><th>法律定性</th></tr></thead>
+    <tbody>
+      <tr><td>网盘转售 / 翻录他人课程</td><td>侵犯信息网络传播权；已有<b>侵犯著作权罪</b>判例（判 3 年 10 个月并罚 25 万）与 2026 年翻录网课网盘售卖案（判 1 年至 3 年 6 个月，侵犯著作权罪 / 销售侵权复制品罪）</td></tr>
+      <tr><td>账号租售 / 共享账号转卖</td><td>违反平台服务协议；情节严重涉嫌<b>诈骗罪或帮助信息网络犯罪活动罪</b></td></tr>
+      <tr><td>爬取违规数据 / 绕过反爬</td><td>《反不正当竞争法》（2025 修订）第 13 条禁止以避开或破坏技术措施获取他人合法持有的数据；情节严重触犯<b>非法获取计算机信息系统数据罪</b>（刑法 285 条第 2 款，3 年以下；特别严重 3–7 年）或侵犯公民个人信息罪</td></tr>
+      <tr><td>破解 / 绕过平台风控 / 提供外挂</td><td>属破坏计算机信息系统或提供侵入工具；闲鱼等平台明令禁止并封号</td></tr>
+      <tr><td>刷量 / 刷单 / 虚假流量</td><td>《反不正当竞争法》第 13 条禁虚假交易 / 虚假评价 / 恶意退货，《网络交易监督管理办法》第 14 条禁虚构交易、评价、流量；罚 10 万–500 万</td></tr>
+    </tbody>
+  </table>
+
+  <h3>二、平台封号区 <span class="pill pill-warn">容易被忽略</span></h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:22%">平台</th><th>规则</th></tr></thead>
+    <tbody>
+      <tr><td>闲鱼</td><td>禁发"不可查询的虚拟服务商品"、互联网用户账号；<b>闲气值 81–100 无限制、61–80 禁发与互动 7 天、31–60 禁发禁购 14 天、1–30 禁 21 天、0 永久</b>；基础软件服务费 <b>0.6%</b>（单笔封顶 60 元），月超 10 笔且累计超 1 万元的部分另收 1%；<b>卖 API token / 账号属高危</b></td></tr>
+      <tr><td>小红书</td><td>《电商买手管理总则》2026-10-31 公示、<b>2026-11-07 生效</b>：禁止买卖 / 出租 / 出借 / 转让买手账号或权限，禁止批量注册控制账号、多账号规避处罚</td></tr>
+      <tr><td>各平台 ToS</td><td>用 CDP 读本机登录态做自动化，可能被判"外挂 / 批量控制"即封号</td></tr>
+      <tr><td>微信小程序</td><td>个人虚拟支付：个人主体 + 类目含"工具" + 已认证备案，<b>全终端月支付限额 10 万元</b>，不支持需电信业务资质的服务；费率 Android 1%、iOS 12%</td></tr>
+    </tbody>
+  </table>
+
+  <h3>三、资质与税务</h3>
+  <ul>
+    <li><b>接企业单前先注册个体工商户</b>（软件 / 信息技术咨询），个体户可自行开数电发票；不注册则企业客户拿不到发票、单会丢。注册后还要记账报税，零申报也要做。</li>
+    <li><b>增值税</b>：小规模纳税人<b>月销售额 10 万元以下免征增值税</b>，适用 3% 征收率的减按 1% 征收，执行至 2027-12-31。</li>
+    <li><b>2026-11-01 起</b>《境内单位代扣代缴自然人增值税管理办法》（2026 年第 28 号）施行，<b>12-01 首次申报</b>：境内单位向自然人支付研发 / <b>软件</b> / 设计 / 咨询等七类服务价款须代扣增值税，<b>按次（或按日）1000 元起征</b>——所以你的报价必须含税，个体户代办申报不适用。</li>
+    <li>平台按劳务报酬代扣个税 <b>≠ 完税</b>，次年 3–6 月需自行汇算；境外收入需自行申报。</li>
+    <li>ICP 许可证：有偿提供信息、网页制作等"经营性互联网信息服务"需许可，非经营性（备案）<b>不得从事有偿服务</b>。卖工具与软件风险低于卖内容 / 信息服务。</li>
+  </ul>
+
+  <div class="insight r"><b>"境外服务器免备案"不等于"免监管"。</b>服务对象在境内仍受《互联网信息服务管理办法》约束，图床 / API 中转若存储违法内容仍被追责。多数个人站长"上线三个月仍亏本"的原因也不只是流量，还有合规与获客。</div>
+
+  <h3>四、许可证风险（最容易被忽略的非技术风险）</h3>
+  <p>改协议必然引发 fork，这是有先例的：</p>
+  <table class="avoid-break">
+    <thead><tr><th style="width:30%">原项目</th><th style="width:26%">fork 出的替代</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr><td>Elastic（Elasticsearch）</td><td>OpenSearch（AWS）</td><td>2021</td></tr>
+      <tr><td>Terraform</td><td>OpenTofu（Linux 基金会）</td><td>2023</td></tr>
+      <tr><td>Vault</td><td>OpenBao（Linux 基金会）</td><td>2024</td></tr>
+      <tr><td>Redis</td><td>Valkey（Linux 基金会）</td><td>2024</td></tr>
+    </tbody>
+  </table>
+  <p>2026 年超过一半新基础设施开源项目使用 BSL 或其变体。<b>对策：像 n8n 用 fair-code 而非 BSL，或者一开始就定位"社区版免费 + 私有化授权"（1Panel 模式），别中途改协议。</b></p>
+
+  <h3>交付前自检清单（每单必过）</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:6%">#</th><th style="width:36%">检查项</th><th>红线</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>功能是否需要读本机登录态 / Cookie</td><td>只做"调用用户自己账号的官方接口"；不做批量养号、不做多账号并发池</td></tr>
+      <tr><td>2</td><td>是否涉及绕过验证码、风控、限流</td><td>一律不接。客户要求"绕过验证"直接终止合作</td></tr>
+      <tr><td>3</td><td>是否交付他人账号、token、课程、素材</td><td>一律不接。账号与内容的所有权必须清楚</td></tr>
+      <tr><td>4</td><td>代码许可证是否允许商用 / 分发</td><td>MIT / Apache 可用；CC BY-NC-SA 禁商用；GPL 提供源码义务</td></tr>
+      <tr><td>5</td><td>收款主体与开票是否匹配</td><td>个人接单只收个人可得的通道；企业单需个体户 + 发票</td></tr>
+      <tr><td>6</td><td>服务器是否在境外、服务对象是否在境内</td><td>"免备案"不等于免监管；涉及用户数据的一律在境内合规环境</td></tr>
+    </tbody>
+  </table>
+
+  <div class="concl">
+    <h3>三个必须写进合同的边界</h3>
+    <p>① <b>不碰破解、不批量注册、不代实名、不做多账号养号</b>——"一键签到"本身是"读本机登录态调接口"，再往前一步就可能构成"提供侵入 / 非法控制计算机信息系统程序工具"。<br>
+    ② <b>闲鱼卖 API token 会被判违规</b>；网盘转售他人课程 / 视频已有法院判刑。<br>
+    ③ <b>"境外服务器免备案"不等于"免监管"</b>——非经营性备案主体本就"不得从事有偿服务"，服务对象在境内仍受《互联网信息服务管理办法》约束。</p>
+  </div>
+</section>
+
+<!-- ================= S8 ================= -->
+<section id="s8" class="page-break">
+  <div class="eyebrow">PART 08 · 行动方案</div>
+  <h2 class="sec">你的 30 天执行清单</h2>
+  <div class="rule"></div>
+  <p class="lead">按"先跑通能收钱 → 再沉淀可复制资产 → 最后才考虑做产品"排。每一周都有可量化的验证指标，达不到就换 SKU 或换文案，不换渠道。</p>
+
+  <h3>Week 1 · 先跑通"能收钱"（不碰代码）</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:5%">#</th><th style="width:38%">动作</th><th>验证指标</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>注册个体工商户（软件 / 信息技术咨询）</td><td>能开票、能收企业款</td></tr>
+      <tr><td>2</td><td>闲鱼 + 小红书挂 3 个 SKU</td><td>见下表价带</td></tr>
+      <tr><td>3</td><td>恢复本地被删的 <code>README.md</code>，顶部加"服务入口"</td><td>线上仓库可见服务入口（当前本地 README 处于未提交的删除状态，再 push 会把线上那份也删掉）</td></tr>
+      <tr><td>4</td><td>选 3 个技术社区发一篇"实战踩坑"贴</td><td><b>一周内 ≥3 条"求加平台 / 求帮配"的咨询</b>；没有 → 改文案，不换渠道。发布前对照第 07 章自检清单过一遍</td></tr>
+    </tbody>
+  </table>
+
+  <h3>你的三档 SKU</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:16%">档位</th><th style="width:26%">交付内容</th><th style="width:14%">定价</th><th>对标</th></tr></thead>
+    <tbody>
+      <tr><td><b>接线服务</b></td><td>远程配置 Windows 计划任务 / CDP / 登录态 / exe 打包</td><td class="num"><b>100–200 元</b></td><td>OpenClaw 远程部署 100–200 元、上门 400–500 元</td></tr>
+      <tr><td><b>定制开发</b></td><td>加指定平台 / 加签到源 / 改通知与重试逻辑</td><td class="num"><b>300–800 元</b></td><td>闲鱼 Python 爬虫 / 数据采集 80–600 元，复杂定制到 1,200 元</td></tr>
+      <tr><td><b>企业版</b></td><td>企业内网 / 多账号 / 集中部署 + 培训 + 售后</td><td class="num"><b>1,000 元起</b></td><td>垂直外包客单 600–2,400 元；Dify/n8n 私有化部署 1,000–10,000+</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Week 2–4 · 把服务沉淀成可复制资产</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:5%">#</th><th style="width:38%">动作</th><th>验证指标</th></tr></thead>
+    <tbody>
+      <tr><td>5</td><td>每个交付过的定制脱敏成"通用版"，上架<b>微信小程序个人虚拟支付</b>（类目含"工具"，月限 10 万，Android 费率 1%）或 itch.io（可调 0%），定价 ¥9–49 买断</td><td rowspan="4"><b>30 天成交 ≥3 单，且有 1 个转介绍</b> → 方向成立；否则换 SKU 不换渠道</td></tr>
+      <tr><td>6</td><td>开通支付宝 Vibe Pay（个人可申请）；连续订阅要企业主体，<b>先做买断</b></td></tr>
+      <tr><td>7</td><td>公众号 / 视频号开号（流量主门槛 100 粉、视频号 100 有效关注），发"签到接口怎么找、登录态怎么取、风控怎么避"教程导私域</td></tr>
+      <tr><td>8</td><td>同一份英文版投 Agensi（拿 70%），<b>但对大陆只给 USDC，别把大钱放这条</b></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Month 2–3 · 再考虑要不要做产品</h3>
+  <ul>
+    <li>只有当第 1 条稳定出单后，才去做 Skill / MCP / 云托管版。</li>
+    <li>出海收款通道先办 <b>Dodo Payments 或 Waffo Pancake</b>（支持个人、可人民币提现到国内卡）；<b>不要碰 Stripe</b>（不收大陆主体）、<b>不要碰 Lemon Squeezy</b>（2026-11-16 已停新店注册）。</li>
+    <li>卖的是<b>通用 Windows 自动化能力</b>，不是"薅羊毛"本身——后者同时踩平台 ToS 和支付方风控。</li>
+  </ul>
+
+  <div class="insight v"><b>30 天的现实目标：</b>不是月入过万。按闲鱼服务类人均月成交 897 元、咨询转化 4%–10% 推算，30 天内成交 <b>3–8 单、收入 600–3,000 元</b> 就算跑通了第一笔。这个数字看起来小，但它验证的是"有人愿意为你的时间付钱"——这是后面所有模式的地基。</div>
+
+  <h3>本周就能开始的 3 个动作</h3>
+  <ol>
+    <li><b>今晚 30 分钟：写三条商品文案。</b>直接套用本章三档价带，每条包含：解决什么、交付什么（截图 / 录屏）、多少钱、多久能好。</li>
+    <li><b>明天上午：把本地 README 恢复并提交。</b>仓库当前 0 star / 0 fork，服务入口不放首页等于不存在；顺带在 README 里补上"仅供自用、请勿用于批量注册或绕过风控"的说明。</li>
+    <li><b>本周内：在两个渠道各挂 3 个商品。</b>闲鱼偏服务交易、小红书偏图文教程，两边文案不一样，不要复制粘贴。</li>
+  </ol>
+
+  <div class="mini" style="margin:10px 0 14px;">
+    <div class="h">首单话术模板（照抄改即可）</div>
+    <div class="b">
+      「这个工具解决的是 &lt;具体动作&gt; 的重复劳动。你把 &lt;输入&gt; 给我，我 &lt;时间窗&gt; 内给你一份 &lt;交付物&gt;，不满意不收费。<br>
+      基础版 &lt;价格 A&gt;（&lt;交付范围 A&gt;）；定制版 &lt;价格 B&gt;（加 &lt;具体功能&gt;）；企业版 &lt;价格 C&gt; 起（&lt;部署与支持&gt;）。<br>
+      不做：绕过验证、批量注册、多账号养号、代实名。」
+    </div>
+  </div>
+
+  <h3>明确不做的事</h3>
+  <ul>
+    <li>不做"薅羊毛"主题的出海产品（同时踩 ToS 与支付方风控）。</li>
+    <li>不碰账号租售、网盘转售、刷量刷单、爬取违规数据。</li>
+    <li>不把量化框架包装成"盈利服务"对外承诺——没有任何公开可核实的实盘盈利证据。</li>
+    <li>不在 Agent Skill 商店上架前先买 Skillry 的 Founding Lifetime，除非你能做"视觉成品型"Skill 且能承受非英文被改写。</li>
+  </ul>
+
+  <h3>三档 SKU 的交付边界（照抄进报价单）</h3>
+  <p>价格只是一半，另一半是"包什么、不包什么"。下面这套口径是<b>给你直接抄的建议模板，不是市场公开报价</b>——先照此发出第一单，再按真实交付时间调整。</p>
+  <table class="avoid-break">
+    <thead><tr><th style="width:13%">档位</th><th style="width:11%">交付周期</th><th style="width:23%">包含</th><th style="width:23%">明确不包含</th><th>售后与改单</th></tr></thead>
+    <tbody>
+      <tr><td><b>接线服务</b><br><span class="src">100–200 元</span></td><td>1 个工作日</td><td>远程配置计划任务 / 登录态 / exe 打包，交录屏</td><td>绕过验证、批量注册、多账号养号、代实名</td><td>7 天内同类问题免费修</td></tr>
+      <tr><td><b>定制开发</b><br><span class="src">300–800 元</span></td><td>3–7 天</td><td>加 1 个平台 / 加签到源 / 改通知重试，含源码</td><td>同上；以及"保证签到一定成功"的结果承诺</td><td>1 次免费改单，交付后 7 天保修</td></tr>
+      <tr><td><b>企业版</b><br><span class="src">1,000 元起</span></td><td>2 周起</td><td>内网 / 多账号 / 集中部署 + 培训 + 售后窗口</td><td>代持账号、代实名代认证、代客户做风控对抗</td><td>按月或按年售后包，含一次培训</td></tr>
+    </tbody>
+  </table>
+  <div class="insight"><b>报价单必须写清 5 件事：</b>①交付物是什么（配置文件 / 源码 / 录屏）②交付周期与起算点（付款后几个工作日）③售后窗口（几天、含什么、不含什么）④退款口径（未开工退全款 / 已开工按比例）⑤责任边界（只做配置与集成，不承诺平台风控结果）。这 5 条写清楚，比降价 50 元更能减少扯皮。</div>
+</section>
+
+<!-- ================= S9 ================= -->
+<section id="s9" class="page-break">
+  <div class="eyebrow">PART 09 · 附录</div>
+  <h2 class="sec">核验口径与数据来源</h2>
+  <div class="rule"></div>
+  <p class="lead">本报告所有关键数字均可回溯到下列来源之一。凡是查不到一手出处的，一律标注"未核实"，不做估算填充。</p>
+
+  <h3>证据分级</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:20%">标记</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill pill-good">官方平台数据</span></td><td>来自平台自己的统计页、定价页、服务条款或财报，机构口径</td></tr>
+      <tr><td><span class="pill pill-acc">第三方追踪</span></td><td>VAQIRA / TrustMRR / NeewP 等第三方整理，每条附创始人公开原文出处，但非审计数据</td></tr>
+      <tr><td><span class="pill pill-warn">从业者口径</span></td><td>行业访谈与从业者自述（如红果分账细则），平台不公开</td></tr>
+      <tr><td><span class="pill pill-bad">未核实</span></td><td>本轮未找到可访问的一手来源，仅作提示，不作为结论依据</td></tr>
+      <tr><td><span class="pill pill-good">官方页面 / 规则</span></td><td>平台自己的定价页、协议、规则中心与税务 / 司法文书原文</td></tr>
+    </tbody>
+  </table>
+
+  <h3>主要数据源</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:22%">来源</th><th style="width:15%">类型</th><th>本报告用到的数据</th></tr></thead>
+    <tbody>
+      <tr><td>VAQIRA（vaqira.com/d/2026-12-22/）</td><td><span class="pill pill-acc">第三方追踪</span></td><td>139 个有公开收入产品的分布；本报告自行抓取并统计（分位数取最近秩法，6 个标注"约"的金额计入时保留原值）</td></tr>
+      <tr><td>TrustMRR</td><td><span class="pill pill-acc">第三方追踪</span></td><td>68.3% 累计验证收入 &lt; $1,000；1,350 个 AI 产品中位 MRR $190</td></tr>
+      <tr><td>Stripe Atlas / ChartMogul</td><td><span class="pill pill-good">官方平台数据</span></td><td>中位 6 个月收入同比 −23%、头部 / 中位差距 34× → 61×；1 年内达 $1M ARR 的比例 3.3%</td></tr>
+      <tr><td>healthchecks.io/about</td><td><span class="pill pill-good">官方页面</span></td><td>259,000 免费账号 · MRR $32,600</td></tr>
+      <tr><td>GitHub Docs（Sponsors 支持地区）</td><td><span class="pill pill-good">官方文档</span></td><td>"must reside in a supported region to receive funds"；列表不含中国大陆</td></tr>
+      <tr><td>各平台定价页与创作者协议<br><span class="src">1Panel · FastGPT · 爱发电 · itch.io · Gumroad · 小报童 · 知识星球 · 支付宝 SkillPay · 腾讯 SkillHub · Agensi · Skillry · WorkBuddy</span></td><td><span class="pill pill-good">官方页面</span></td><td>抽成比例、准入门槛、结算周期、价格区间</td></tr>
+      <tr><td>闲鱼 / 小红书 / 微信开放平台规则中心</td><td><span class="pill pill-good">官方规则</span></td><td>虚拟商品管控、账号交易禁令、工具类目虚拟支付与月限额 10 万</td></tr>
+      <tr><td>工信部 / 税务总局 / 法院公开文书</td><td><span class="pill pill-good">官方口径</span></td><td>互联网信息服务管理办法（国务院令 292 号）、代扣代缴自然人增值税管理办法（2026 年第 28 号）、财政部税务总局 2023 年第 19 号公告、侵犯著作权罪判例（最高检案例库 + 昌平法院案）</td></tr>
+      <tr><td>刑法 285 条第 2 款 / 253 条之一；《反不正当竞争法》（2025 修订）第 13、29 条；《网络交易监督管理办法》第 14 条</td><td><span class="pill pill-good">官方文本</span></td><td>非法获取计算机信息系统数据罪、侵犯公民个人信息罪、虚假交易与虚假评价的罚则（10 万–500 万）</td></tr>
+      <tr><td>GitHub REST API</td><td><span class="pill pill-good">官方接口</span></td><td>AI 短剧工具链 star 与 LICENSE、量化框架 star、用户仓库基线（0 star / 0 fork / MIT / 13 topics）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>合规条款出处索引</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:34%">依据</th><th>出处</th></tr></thead>
+    <tbody>
+      <tr><td>闲鱼社区管理规范（试行）/ 信息发布规范；小红书电商买手管理总则（2026-11-07 生效）</td><td>xygj.pro 规则中心（article_id=499946761471365、498833513358725）· school.xiaohongshu.com/rule/detail/157/119982</td></tr>
+      <tr><td>微信开放文档《虚拟支付：个人》</td><td>developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/virtual-payment/person.html</td></tr>
+      <tr><td>代扣代缴自然人增值税管理办法（2026 年第 28 号）；财政部税务总局 2023 年第 19 号公告</td><td>12366.chinatax.gov.cn + chinatax.gov.cn 官方解读</td></tr>
+      <tr><td>《互联网信息服务管理办法》（国务院令 292 号）</td><td>gov.cn 国务院公报</td></tr>
+      <tr><td>GitHub Sponsors 支持地区</td><td>docs.github.com/zh/sponsors/receiving-sponsorships-through-github-sponsors/about-github-sponsors</td></tr>
+      <tr><td>侵犯著作权罪典型案例；刑法 285 / 253 条之一；《反不正当竞争法》（2025 修订）；《网络交易监督管理办法》</td><td>spp.gov.cn 案例库与释法栏目 · npc.gov.cn 法律文本 · gov.cn 国务院公报</td></tr>
+    </tbody>
+  </table>
+
+  <h3>本报告的局限</h3>
+  <ul>
+    <li><b>VAQIRA 样本有正向筛选偏差</b>——只收录创始人愿意公开晒收入的产品，真实分布比本报告展示的更靠左；该榜单中 6 个金额标注为"约"（含最高一档 $1,000,000），统计时按原值计入。</li>
+    <li>短剧分账、CPS 单价等数字来自从业者口径，平台不公开，随时可能变化。</li>
+    <li>本报告不含投资建议；所有收入数字均为历史公开值，不代表未来。</li>
+  </ul>
+
+  <h3>明确排除的内容</h3>
+  <p>调研过程中剔除了全部内容农场类素材——典型如"90 后程序员两个月赚 20 万"这类文章，人物为化名、数据无法回溯。凡无法指向一个可访问 URL 的数字，一律不进正文。</p>
+  <p>同时<b>明确排除</b>了四种技术方向：邮件代发（反垃圾邮件法与域名信誉）、代理池（爬虫灰产）、网盘转售他人课程（著作权侵权）、RSS 全文聚合（转载侵权）。</p>
+
+  <h3>如何复现这份报告</h3>
+  <table class="avoid-break">
+    <thead><tr><th style="width:24%">环节</th><th>方法</th></tr></thead>
+    <tbody>
+      <tr><td>候选项目发现</td><td>GitHub REST API 搜索（<code>sort=stars</code>，多组关键词交叉）；未认证时限 10 次/分，查询间隔 6–7 秒</td></tr>
+      <tr><td>README 与许可证</td><td>走 <code>raw.githubusercontent.com</code> 读原文件；许可证以仓库 LICENSE 与包元数据为准</td></tr>
+      <tr><td>收入数据</td><td>VAQIRA 当期快照逐条解析；分位数取最近秩法，"约"值保留原值并说明</td></tr>
+      <tr><td>官方口径核对</td><td>定价页、创作者协议、规则中心回到原页取原文，不引二手转述</td></tr>
+      <tr><td>本 PDF</td><td>HTML → Playwright Chromium → A4；Chart.js 关闭动画、本地打包；渲染后按页尺寸 / 图片数 / 文本层三重复核</td></tr>
+    </tbody>
+  </table>
+
+  <h3>术语表</h3>
+  <p style="font-size:9.2pt;color:var(--sub);margin:0 0 4px;">报告里混用了不少英文缩写与平台黑话，这里一次性解释清楚（释义仅限本报告语境）。</p>
+  <table class="avoid-break">
+    <thead><tr><th style="width:22%">术语</th><th>在本报告里的含义</th></tr></thead>
+    <tbody>
+      <tr><td><b>MRR / ARR</b></td><td>月度 / 年度经常性收入。除特别标注外，本报告的收入数字一律指月收入（MRR）。</td></tr>
+      <tr><td><b>抽成</b></td><td>平台从成交额里扣走的比例；扣完税费与通道费后归创作者的部分即"净收入"。</td></tr>
+      <tr><td><b>净收入</b></td><td>创作者实际到手的钱。Skillry 的 60% 是扣除税费与卡费之后的净收入比例，不是成交额比例。</td></tr>
+      <tr><td><b>MoR</b></td><td>Merchant of Record，代理收款方：代收代缴销售税与 VAT。Dodo Payments、Waffo Pancake 属此类。</td></tr>
+      <tr><td><b>CPS</b></td><td>按成交付费的联盟分佣。本报告指拉新 / 拉活佣金，不含广告分成。</td></tr>
+      <tr><td><b>买断 vs 订阅</b></td><td>一次性付费 vs 周期自动扣费。同时提供两者的独立产品里 70% 在赚钱，纯订阅 59%，纯买断只有 32%。</td></tr>
+      <tr><td><b>Skill / MCP</b></td><td>Agent 可安装的能力包 / 工具协议。腾讯 SkillHub、Skillry 等商店收录的是前者；MCP 目录站目前均无支付层。</td></tr>
+      <tr><td><b>公开收入</b></td><td>创始人自愿公开的收入数字，非审计数据。VAQIRA 的 139 个样本与 TrustMRR 的统计均属此类。</td></tr>
+      <tr><td><b>fork</b></td><td>因许可证或治理分歧而分叉出的新项目：Elastic→OpenSearch、Terraform→OpenTofu、Vault→OpenBao、Redis→Valkey。</td></tr>
+      <tr><td><b>fair-code / BSL</b></td><td>介于开源与专有之间：源码可见，但商用等用途需授权。2026 年超过一半新基础设施开源项目用 BSL 或其变体。</td></tr>
+      <tr><td><b>MIT / Apache-2.0</b></td><td>宽松许可，可商用可分发；Apache-2.0 额外要求保留 NOTICE 与修改说明。</td></tr>
+      <tr><td><b>GPL-3.0</b></td><td>可商用，但分发衍生作品时须以 GPL 开放源码。MoneyPrinterPlus 即属此类。</td></tr>
+      <tr><td><b>CC BY-NC-SA</b></td><td>禁止商用（NC），须署名（BY）且相同方式共享（SA）。工具链里的 huobao-drama 属此类，不能直接商用。</td></tr>
+      <tr><td><b>自托管</b></td><td>用户自行部署运行，数据与运维责任都在自己一侧。报告里的"可自托管子集"指有公开收入且能自行部署的项目。</td></tr>
+      <tr><td><b>拉新 / 拉活</b></td><td>推广术语：拉新带来新用户，拉活召回沉默用户。红果网推两者单价不同：9.5 元 / 单与 4 元 / 单。</td></tr>
+      <tr><td><b>私域</b></td><td>平台外的自有用户池（微信群、公众号、邮件列表）。红果公开规则中，地推与私域均不结算。</td></tr>
+      <tr><td><b>闲气值</b></td><td>闲鱼的账号健康分。官方分级：81–100 无限制、61–80 禁卖 7 天、31–60 禁 14 天、1–30 禁 21 天、0 永久。</td></tr>
+      <tr><td><b>风控</b></td><td>平台对异常行为的自动处置（限流、验证码、封号）。自动化脚本最常触发的对象，也是"薅羊毛"路线不可出海的直接原因。</td></tr>
+      <tr><td><b>ICP 备案 / 许可</b></td><td>非经营性备案仅限无偿信息服务；经营性（有偿提供信息或网页制作）须取得 ICP 许可证。</td></tr>
+      <tr><td><b>类目 / 定向准入</b></td><td>平台的行业分类与准入门槛。微信小程序虚拟支付要求主体为个人、类目含"工具"、且已完成认证备案。</td></tr>
+      <tr><td><b>未核实</b></td><td>本轮未找到可访问的一手来源，只作提示，不作为任何结论的依据。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="concl avoid-break">
+    <h3>一句话收口</h3>
+    <p>别先想着做产品。<b>你手上已经有一个别人还没占的位：Windows 原生自动化能力。</b>先用它接三档服务拿到第一笔钱（第 1 优先），再把交付过的定制脱敏成 Skill / 数字产品上架（第 2、3 优先），最后才考虑 to B 私有化与开源托管。<b>天花板可以慢慢追，但不能靠幻想追——先证明有人愿意为你的时间付钱。</b></p>
+    <p style="font-size:7.8pt;opacity:.72;margin-top:8px;line-height:1.5;">报告版本 v1.0 · 生成日期 2026-12-23 · 数据快照 2026-12-22（VAQIRA 榜单期）· 汇率 1 USD ≈ 6.6986 CNY（2026-12-15 欧洲央行参考汇率）<br>
+    调研方式 9 次子智能体并行调研 + 父线程一手核实；GitHub API 与官网定价页均由本机直接抓取核对。关键数字 100% 标注来源，无法核实处明确写明"未核实"。</p>
+  </div>
+</section>
+
+<script>
+(function () {
+  Chart.defaults.animation = false;
+  Chart.defaults.font.family = "'PingFang SC','Microsoft YaHei','Segoe UI',-apple-system,sans-serif";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = '#4a4658';
+  Chart.defaults.plugins.legend.labels.boxWidth = 12;
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.legend.labels.padding = 12;
+  Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(21,14,46,.94)';
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.cornerRadius = 6;
+  Chart.defaults.plugins.tooltip.titleFont = { weight: '600', size: 12 };
+  Chart.defaults.plugins.tooltip.bodyFont = { size: 11 };
+
+  var PURPLE = '#7c3aed', CYAN = '#06b6d4', LIME = '#84cc16',
+      AMBER = '#f59e0b', ROSE = '#f43f5e', SLATE = '#64748b';
+
+  function grid(ctx, log) {
+    return {
+      color: '#eeecf6',
+      border: { display: false },
+      ticks: log
+        ? { callback: function (v) { return v >= 1 ? Number(v).toLocaleString() : ''; } }
+        : { precision: 0 }
+    };
+  }
+
+  // 图 1 · 收益分布
+  new Chart(document.getElementById('ch1'), {
+    type: 'bar',
+    data: {
+      labels: ['< $1k', '$1k – $5k', '$5k – $20k', '$20k – $100k', '≥ $100k'],
+      datasets: [{
+        label: '产品数（个）',
+        data: [15, 26, 47, 40, 11],
+        backgroundColor: [ROSE, AMBER, PURPLE, CYAN, LIME],
+        borderRadius: 5,
+        maxBarThickness: 62
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: {
+          afterLabel: function (c) {
+            var pct = (c.parsed.y / 139 * 100).toFixed(1);
+            return '占样本 ' + pct + '%';
+          }
+        } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10.5 } } },
+        y: { beginAtZero: true, grid: grid(), title: { display: true, text: '产品数量（个）', color: '#7a7690', font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 图 2 · 所需付费用户数
+  new Chart(document.getElementById('ch2'), {
+    type: 'bar',
+    data: {
+      labels: ['$1,000', '$3,000', '$5,000', '$11,800', '$27,100'],
+      datasets: [
+        { label: '定价 $9 / 月', data: [112, 334, 556, 1312, 3012], backgroundColor: 'rgba(6,182,212,.85)', borderRadius: 4 },
+        { label: '定价 $19 / 月', data: [53, 158, 264, 622, 1427], backgroundColor: PURPLE, borderRadius: 4 },
+        { label: '定价 $29 / 月', data: [35, 104, 173, 407, 935], backgroundColor: 'rgba(132,204,22,.9)', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: function (c) { return c.dataset.label + '：' + c.parsed.y.toLocaleString() + ' 个付费用户'; } } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10.5 } } },
+        y: { type: 'logarithmic', grid: grid(true), title: { display: true, text: '需要的付费用户数（对数）', color: '#7a7690', font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 图 3 · 开源收入锚点（对数横条）
+  new Chart(document.getElementById('ch3'), {
+    type: 'bar',
+    data: {
+      labels: ['Postiz', 'Typebot', 'Healthchecks.io', 'EmailEngine', 'Coolify（约）', 'Rybbit', 'BiliNote Pro', 'Gladys Assistant'],
+      datasets: [{
+        label: '月收入（美元）',
+        data: [547746, 38147, 32600, 31139, 23000, 10018, 1023, 901],
+        backgroundColor: [PURPLE, '#8b5cf6', CYAN, '#22d3ee', LIME, '#a3e635', AMBER, SLATE],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function (c) { return '约 $' + c.parsed.x.toLocaleString() + ' / 月'; } } }
+      },
+      scales: {
+        x: { type: 'logarithmic', grid: grid(true), title: { display: true, text: '月收入（美元，对数）', color: '#7a7690', font: { size: 10 } } },
+        y: { grid: { display: false }, ticks: { font: { size: 10.5 } } }
+      }
+    }
+  });
+
+  // 图 4 · 12 方向可复现度评分
+  new Chart(document.getElementById('ch4'), {
+    type: 'bar',
+    data: {
+      labels: ['卖服务 / 接单', '数字产品（脚本/模板）', 'Agent Skill / MCP 商店', '资源 / 导航站', 'CPS 返佣 / 短剧推广',
+               'to B 私有化 / 商业版', '开源 + 云托管订阅', '自建 API 中转 / 图床', '数字内容（短剧 / 漫剧）',
+               '赞助 + 广告位', '量化 / 交易服务', '自建付费 MCP（薄封装）'],
+      datasets: [{
+        label: '可复现度评分（1–5）',
+        data: [5, 4, 3, 3, 3, 3, 3, 2, 2, 1, 1, 1],
+        backgroundColor: [LIME, LIME, '#a3e635', '#a3e635', '#fbbf24', '#fbbf24', '#fbbf24', AMBER, AMBER, ROSE, ROSE, ROSE],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function (c) { return '可复现度 ' + c.parsed.x + ' / 5'; } } }
+      },
+      scales: {
+        x: { min: 0, max: 5, ticks: { stepSize: 1 }, grid: grid() },
+        y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 图 5 · 红果万播下滑
+  new Chart(document.getElementById('ch5'), {
+    type: 'bar',
+    data: {
+      labels: ['2023–2024\n真人短剧', '2026\n真人短剧', '2025\nAI 漫剧', '2026\nAI 漫剧'],
+      datasets: [{
+        label: '万次播放收益（元）',
+        data: [90, 7.5, 20, 1.5],
+        backgroundColor: ['rgba(6,182,212,.85)', '#22d3ee', 'rgba(132,204,22,.9)', '#a3e635'],
+        borderRadius: 5,
+        maxBarThickness: 74
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function (c) { return '约 ' + c.parsed.y + ' 元 / 万次播放'; } } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: { beginAtZero: true, grid: grid(), title: { display: true, text: '元 / 万次播放', color: '#7a7690', font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 图 6 · 平台抽成对比
+  new Chart(document.getElementById('ch6'), {
+    type: 'bar',
+    data: {
+      labels: ['支付宝 SkillPay', '腾讯 SkillHub', 'WorkBuddy（内测）', '爱发电', 'itch.io（可自调）',
+               'Gumroad（另 $0.5/笔）', '小报童', '知识星球（个人/微信）', 'Agensi', 'Skillry'],
+      datasets: [{
+        label: '平台抽成（%）',
+        data: [0, 0, 1, 6, 10, 10, 15, 20, 30, 40],
+        backgroundColor: [LIME, LIME, '#a3e635', '#22d3ee', '#06b6d4', '#0ea5e9', AMBER, '#fb923c', ROSE, '#be123c'],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function (c) { return '平台抽成 ' + c.parsed.x + '%'; } } }
+      },
+      scales: {
+        x: { beginAtZero: true, max: 45, ticks: { callback: function (v) { return v + '%'; } }, grid: grid() },
+        y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
