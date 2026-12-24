@@ -20,3 +20,7 @@ desktop.ini
 产品原型/OpenCLI-zh/runtime/
 产品原型/OpenCLI-zh/opencli-zh.cmd
 产品原型/OpenCLI-zh/opencli-zh-sysnode.cmd
+
+# 工作流包运行时生成的早报产物（每次跑都变，不入库；真实样例见 工作流包/示例输出/）
+产品原型/工作流包/输出/
+

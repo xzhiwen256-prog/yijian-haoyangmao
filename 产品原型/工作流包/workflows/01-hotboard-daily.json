@@ -1,0 +1,66 @@
+{
+  "id": "01-hotboard-daily",
+  "name": "每日全网热榜选题早报",
+  "description": "一次抓多个平台的热榜，合成一张可读的表。免插件源优先，保证装完就有东西看。",
+  "limitDefault": 10,
+  "outputPrefix": "热榜早报",
+  "note": "argv 里的 @limit 会被替换成实际条数。所有源都只用选项参数、不用位置参数——上游 manifest 里标 positional 的参数必须放在选项前面，写错了会报 unknown option。",
+  "sources": [
+    {
+      "id": "toutiao",
+      "platform": "今日头条",
+      "tier": "free",
+      "argv": ["toutiao", "hot", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "title", "metric": "hot_value", "metricName": "热度", "url": "url", "extra": "label" }
+    },
+    {
+      "id": "v2ex",
+      "platform": "V2EX",
+      "tier": "free",
+      "argv": ["v2ex", "hot", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "title", "metric": "replies", "metricName": "回复", "url": "url", "extra": "node" }
+    },
+    {
+      "id": "36kr",
+      "platform": "36氪",
+      "tier": "free",
+      "argv": ["36kr", "news", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "title", "metric": null, "metricName": null, "url": "url", "extra": "date" }
+    },
+    {
+      "id": "juejin",
+      "platform": "掘金",
+      "tier": "free",
+      "argv": ["juejin", "hot", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "title", "metric": "views", "metricName": "浏览", "url": "url", "extra": "author" }
+    },
+    {
+      "id": "nowcoder",
+      "platform": "牛客",
+      "tier": "free",
+      "argv": ["nowcoder", "hot", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "title", "metric": "heat", "metricName": "热度", "url": "url", "extra": null }
+    },
+    {
+      "id": "weibo",
+      "platform": "微博",
+      "tier": "ext",
+      "argv": ["weibo", "hot", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "word", "metric": "hot_value", "metricName": "热度", "url": "url", "extra": "category" }
+    },
+    {
+      "id": "bilibili",
+      "platform": "B站",
+      "tier": "ext",
+      "argv": ["bilibili", "ranking", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "title", "metric": "score", "metricName": "播放", "url": "url", "extra": "author" }
+    },
+    {
+      "id": "zhihu",
+      "platform": "知乎",
+      "tier": "ext",
+      "argv": ["zhihu", "hot", "--limit", "@limit", "-f", "json"],
+      "fields": { "title": "title", "metric": "heat", "metricName": "热度", "url": "url", "extra": "answers" }
+    }
+  ]
+}
