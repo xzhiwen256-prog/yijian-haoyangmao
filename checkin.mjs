@@ -89,8 +89,10 @@ function appendLog(line) {
 async function main() {
   const rawArgs = process.argv.slice(2)
 
-  // 打包后的 exe 双击（不带任何参数）→ 图形界面
-  if (IS_SEA && rawArgs.length === 0) {
+  // 双击（不带任何参数）→ 图形界面。
+  // exe 和 .cmd 都走这条路：单文件 exe 在部分系统上打不开浏览器界面，
+  // 那时用「一键签到.cmd」双击同样能开。
+  if (rawArgs.length === 0) {
     await runUi({ open: true })
     return 0
   }

@@ -9,6 +9,14 @@ build/dist/
 build/node_modules/
 node_modules/
 
+# 便携包（自带 88MB node.exe，本机生成，不入库；用 node build/build-portable.mjs 重建）
+一键签到-便携版/
+
+# 构建过程中的日志与中间产物
+build/*.log
+build/*.out.txt
+build/*.png
+
 # 系统文件
 .DS_Store
 Thumbs.db

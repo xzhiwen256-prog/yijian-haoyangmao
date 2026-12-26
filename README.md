@@ -36,6 +36,7 @@
 ## 下载使用
 
 - **普通用户**：到 [Releases](https://github.com/xzhiwen256-prog/yijian-haoyangmao/releases/latest) 下载 `yijian-haoyangmao-v1.0.0.exe`（就是 `一键签到.exe`，GitHub 附件不支持中文文件名，下载后可以自己改名），双击即用（Windows 10/11 x64，**不需要装 Node**）。用法见下面「图形界面版」。
+- **没装 Node 但想要「绿色版」**：跑 `node build/build-portable.mjs` 生成 `一键签到-便携版/`（自带 node.exe 的目录版），整个文件夹拷到哪都能用。
 - **开发者**：`git clone` 本仓库，用 Node.js 22.5+ 跑 `node checkin.mjs`，或 `cd build && npm install && node build.mjs` 自己重新打包 exe。
 
 ## 图形界面版：一键签到.exe（推荐）
@@ -190,7 +191,18 @@ npm install
 node build.mjs
 ```
 
-原理：esbuild 把 `checkin.mjs` 和所有 `lib/` 打成一个 `checkin.cjs` → Node 官方的 SEA（单文件可执行）生成 blob → 复制本机 `node.exe` 并注入 blob → resedit 写入图标和版本信息 → 把 PE 子系统改成 GUI（双击不弹黑框）。产物约 89 MB，换电脑运行时不需要装 Node。
+原理：esbuild 把 `checkin.mjs` 和所有 `lib/` 打成一个 `checkin.cjs` → Node 官方的 SEA（单文件可执行）生成 blob → 复制本机 `node.exe` 并注入 blob → resedit 写入图标和版本信息 → 把 PE 子系统改成 GUI（双击不弹黑框）→ **复位产物的 NTFS 完整性标签**（第 6 步，关系到「双击有没有窗口」，务必别删）。
+
+产物约 89 MB，换电脑运行时不需要装 Node。
+
+> 第 6 步为什么必须有：沙箱环境里构建出来的 exe 会带「低完整性级别」标签，双击后进程被降权，浏览器连不上本机服务，界面永远打不开。构建脚本会自动把标签复位成 Medium 并打印当前标签：
+>
+> ```
+> [6/6] 复位完整性标签 …
+>   标签已复位为 Medium（当前标签：Medium Mandatory Level）
+> ```
+>
+> 详见下面的「故障复盘」。
 
 ## 常见问题
 
@@ -206,8 +218,44 @@ node build.mjs
 | 其它平台提示 `*_NOT_LOGGED_IN` / 登录过期 | 打开对应客户端重新登录，再运行脚本 |
 | 双击 `一键签到.exe` 被 SmartScreen 拦（"Windows 已保护你的电脑"） | 点「更多信息」→「仍要运行」（自己打包、没有数字签名的程序都会有这个提示） |
 | 弹窗「智能应用控制已阻止可能不安全的应用」 | Win11 的「智能应用控制」只放行有正规数字签名的程序，且没有「仍要运行」按钮。到 Windows 安全中心 → 应用和浏览器控制 → 智能应用控制 → 关闭；或改用命令行版（需要 Node.js） |
-| 双击 exe 后没弹窗口 | 确认系统里有 Microsoft Edge（Win10/11 自带）；没有的话会用默认浏览器打开同一个页面 |
+| 双击 exe 后没弹窗口 | ① 确认系统里有 Microsoft Edge（Win10/11 自带）；没有的话会用默认浏览器打开同一个页面。② 界面一片空白、怎么点都没反应 → 多半是 exe 被打上了「低完整性级别」标签，按下面「故障复盘」跑一条命令即可修好 |
+| 界面打不开、想知道到底卡在哪 | 看 `logs/ui-open.log`：每次尝试用哪种方式打开浏览器、页面有没有真的被请求到，都记在里面 |
 | 想看每次结果 | `logs/checkin.log`，或界面里的「运行日志」，或 `node checkin.mjs --status` |
+
+## 故障复盘：双击 exe 一个窗口都没有（已修）
+
+**现象**：双击 `一键签到.exe` 后进程在跑、127.0.0.1 端口在监听，`/api/state` 返回 200，但**一个窗口都不出现**；同一时刻跑源码模式却一切正常，豆包在 exe 里也读不到登录态。
+
+**真凶**：exe 文件被打上了 NTFS 强制标签 **低完整性级别（Low Mandatory Level）**。
+
+Windows 创建进程时会把子进程的完整性级别压到「文件标签」的上限。标签是 Low，于是双击得到的进程、连同它拉起的 Edge，全都是 Low 身份：
+
+- 只能写 exe 所在目录树 → 系统临时目录、用户目录、`%LOCALAPPDATA%` 全部 `EPERM`；
+- 浏览器写不了自己的 profile → 直接以退出码 21 关掉，窗口永远不出现；
+- 豆包的 Cookie 临时目录建不出来 → 读不到登录态（源码模式正常、exe 模式失败）。
+
+**为什么同一个文件夹里的 `.cmd` 一直好用**：双击 `.cmd` 是由**系统自带的 `cmd.exe`** 去执行脚本，`cmd.exe` 自身的标签是 Medium，脚本文件的标签不会封顶它。`.exe` 是直接被加载成进程映像，文件标签立刻生效。
+
+**为什么会出现 Low 标签**：在带沙箱的环境（Codex / AppLocker / WDAC 之类）里构建出来的文件，会被沙箱打上 Low 标签并附加额外的沙箱 ACE。仓库目录本身是 Low，新建的文件会**继承**这个标签。
+
+**怎么查**（一眼定位）：
+
+```
+icacls 一键签到.exe
+```
+
+输出里出现 `Mandatory Label\Low Mandatory Level` 就是这个问题。
+
+**怎么修**（两条命令，需要管理员权限）：
+
+```
+icacls "一键签到.exe" /reset
+icacls "一键签到.exe" /setintegritylevel M
+```
+
+修完双击 exe 就能正常打开界面。已经自动做进 `build/build.mjs` 和 `build/build-portable.mjs`，正常构建不用手动跑。
+
+**改代码时注意**：不要再用「切工作目录 / 换可写路径」这类绕法去掩盖权限问题——真正的开关是文件标签，绕法只会把排查方向带偏（这次就是这样绕了半天才定位到真凶）。
 
 ## 声明
 
