@@ -4,9 +4,9 @@
 ![node](https://img.shields.io/badge/node-%E2%89%A522.5-339933)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-> 每天自动领 AI 工具送的签到额度：豆包 / WorkBuddy / MiniMax Code 等 13 个平台，Windows 单文件图形界面，下载双击即用、自带 Node 运行时、零依赖。
+> 每天自动领 AI 工具送的签到额度：豆包 / WorkBuddy / MiniMax Code / 千问办公 等 14 个平台，Windows 单文件图形界面，下载双击即用、自带 Node 运行时、零依赖。
 
-一键领取 **豆包 / WorkBuddy / MiniMax Code** 每天登录送的额度（签到积分）。
+一键领取 **豆包 / WorkBuddy / MiniMax Code / 千问办公** 每天登录送的额度（签到积分）。
 另外会自动检测本机是否登录了 **Trae、百度 DuMate、WPS 灵犀、AStudio、有道 LobsterAI、Qoder、华为 CodeArts、商汤小浣熊、天翼 AI、OfficeAce（华为云）**：装了并登录过对应客户端就顺手一起签，没装就自动跳过（不算失败）。
 
 - 有**图形界面软件** `一键签到.exe`（单文件、双击即用、自带 Node 运行时，别人的电脑不用装任何东西）；也有命令行脚本 `checkin.mjs`。
@@ -35,7 +35,7 @@
 
 ## 下载使用
 
-- **普通用户**：到 [Releases](https://github.com/xzhiwen256-prog/yijian-haoyangmao/releases/latest) 下载 `yijian-haoyangmao-v1.0.0.exe`（就是 `一键签到.exe`，GitHub 附件不支持中文文件名，下载后可以自己改名），双击即用（Windows 10/11 x64，**不需要装 Node**）。用法见下面「图形界面版」。
+- **普通用户**：到 [Releases](https://github.com/xzhiwen256-prog/yijian-haoyangmao/releases/latest) 下载 `yijian-haoyangmao-v1.1.0.exe`（就是 `一键签到.exe`，GitHub 附件不支持中文文件名，下载后可以自己改名），双击即用（Windows 10/11 x64，**不需要装 Node**）。用法见下面「图形界面版」。
 - **没装 Node 但想要「绿色版」**：跑 `node build/build-portable.mjs` 生成 `一键签到-便携版/`（自带 node.exe 的目录版），整个文件夹拷到哪都能用。
 - **开发者**：`git clone` 本仓库，用 Node.js 22.5+ 跑 `node checkin.mjs`，或 `cd build && npm install && node build.mjs` 自己重新打包 exe。
 
@@ -53,7 +53,7 @@
 
 ## 命令行版（需要 Node.js 22.5+）
 
-前置：电脑装有 Node.js 22.5 及以上（脚本用到内置的 `node:sqlite`，本机 Node v24.18 已验证），并已安装、登录要签的客户端（至少上面三个内置平台之一）。
+前置：电脑装有 Node.js 22.5 及以上（脚本用到内置的 `node:sqlite`，本机 Node v24.18 已验证），并已安装、登录要签的客户端（至少上面四个内置平台之一）。
 
 双击 **`一键签到.cmd`**，或在命令行运行：
 
@@ -126,6 +126,21 @@ node checkin.mjs
   - `GET /minimax-cloud/api/v1/credit/details` 核实当天积分是否到账
 - 登录失效：打开 MiniMax Code 重新登录。
 
+### 千问办公（QwenWork）
+
+- **国际版 `qwenwork.ai`**：Free 等个人套餐每天送 **200 每日刷新积分**（每日登录赠送，当日有效）；**国内版 `qwenwork.cn`**：2026-11-01 起个人版已取消「每日登录赠分」，每日刷新积分为 0（每月 1 日自动赠 100 积分），脚本对国内版只展示余额，不会产生新到账。
+- 没有手动签到按钮：每日积分由服务端按天刷新进钱包。脚本带着登录 Cookie 请求一次 `GET /biz/user/v1/auth/me`、`GET /user/info`，再读 `GET /user/wallets`（`daily_credits.total_balance` 每日刷新积分、`monthly_credits.total_balance` 月度积分、`longterm_credits.total_balance` 长期积分）确认当天到账；`data/state.json` 里的 `qwenwork` 记录当天是否已计过到账，避免同一天重复报「已领取」。
+- 凭据来源（按优先级）：
+  1. `data/qwenwork-cookie.txt`（手动粘贴，见下）或环境变量 `QWENWORK_COOKIE`；
+  2. 本机 Chrome / Edge / Brave / Chromium，或千问办公客户端（`%LOCALAPPDATA%\QwenWork`、`%APPDATA%\QwenWork` 等目录）的 Cookies 库，Windows 下用 DPAPI 解 Chromium `v10 / v11`。
+- **读不到 Cookie 时**（新版 Chrome / Edge 的 `v20` 应用绑定加密，或 Edge 正在运行锁住了 Cookie 库）：手动复制一次 Cookie 即可——
+  1. 用浏览器打开并登录 `https://qwenwork.ai`（国际版；国内版打开 `https://qwenwork.cn` 同理）；
+  2. 按 `F12` 打开开发者工具 → `Network`（网络）→ 刷新页面 → 点任意一条 `/user/` 或 `/biz/` 开头的请求；
+  3. 右键该请求 → `Copy`（复制）→ `Copy as cURL (bash)`；
+  4. 把整段粘贴保存为项目目录下的 `data/qwenwork-cookie.txt`（整段 cURL，或只留 `Cookie: ...` 一行都行，脚本会自动抠出 Cookie）；
+  5. 重跑 `node checkin.mjs qwenwork`。Cookie 过期后重新复制粘贴即可，脚本不会把 Cookie 写进日志。
+- 登录失效：重新登录 `qwenwork.ai` 并更新 `data/qwenwork-cookie.txt`；国内版重登 `qwenwork.cn` 后重跑（只更新状态，不会多出积分）。
+
 ## 其它平台（自动检测，别人的电脑上有就签）
 
 以下平台不用手动配置：脚本启动时先看本机有没有对应的客户端登录（纯本地读取，不联网），**检测到才去签，检测不到就跳过**，所以拷到任何人的电脑上都能直接用。
@@ -169,6 +184,7 @@ lib/task.mjs       Windows 计划任务（安装 / 删除 / 查询，脚本和 e
 lib/doubao.mjs     豆包：读 Cookie、查状态/签到、CDP 客户端兜底
 lib/workbuddy.mjs  WorkBuddy：解密凭据、查状态、签到、余额
 lib/minimax.mjs    MiniMax Code：令牌续期、查状态、签到、到账核实
+lib/qwenwork.mjs   千问办公：读浏览器/客户端 Cookie（或手动粘贴）、查登录、读钱包确认每日积分
 lib/extra.mjs      其它 10 个平台的桥接：本地检测登录 → 调签到 → 没登录就跳过
 lib/vendor/dsh-checkin-all/  复用的 dsh-checkin-all（MIT）源码，各平台签到实现
 lib/ui.mjs         图形界面的本地服务（127.0.0.1 随机端口；窗口关掉自动退出）
@@ -214,6 +230,9 @@ node build.mjs
 | 豆包提示登录已失效 | 打开豆包工作重新登录 |
 | WorkBuddy 提示登录已失效 | 打开 WorkBuddy 桌面端重新登录 |
 | MiniMax 提示登录失效/刷新失败 | 打开 MiniMax Code 重新登录 |
+| 千问办公提示「Cookie 是应用绑定加密（v20），脚本读不了」或「Cookie 库被锁住」 | 按上面「千问办公」小节，用 F12 的 `Copy as cURL` 把 Cookie 粘贴到 `data/qwenwork-cookie.txt`；或完全退出 Edge 后重跑 |
+| 千问办公（国内版）显示「已查询」、每日刷新积分 0 | 正常：2026-11-01 起国内版个人版已取消每日登录赠分，只有每月 1 日自动赠 100 积分 |
+| 千问办公（国际版）提示「每日刷新积分暂为 0」 | 当天额度可能已用完或还没刷新到账，稍后再跑一次；确认登录的是国际版 `qwenwork.ai` 个人/免费套餐 |
 | 某个平台显示「未检测到登录（已跳过）」 | 这台电脑没装或没登录该客户端（或凭据已过期），属正常；装了并登录后重跑即可 |
 | 其它平台提示 `*_NOT_LOGGED_IN` / 登录过期 | 打开对应客户端重新登录，再运行脚本 |
 | 双击 `一键签到.exe` 被 SmartScreen 拦（"Windows 已保护你的电脑"） | 点「更多信息」→「仍要运行」（自己打包、没有数字签名的程序都会有这个提示） |

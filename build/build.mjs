@@ -76,8 +76,8 @@ if (fs.existsSync(icoPath)) {
         InternalName: '每日签到',
         OriginalFilename: '一键签到.exe',
       })
-      vi.setFileVersion(1, 0, 0, 0, 1033)
-      vi.setProductVersion(1, 0, 0, 0, 1033)
+      vi.setFileVersion(1, 1, 0, 0, 1033)
+      vi.setProductVersion(1, 1, 0, 0, 1033)
       vi.outputToResourceEntries(res.entries)
     } catch (error) {
       console.warn('  版本信息写入失败（忽略）：' + (error?.message || error))

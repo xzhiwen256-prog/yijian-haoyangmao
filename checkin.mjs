@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 一键领取：豆包 / WorkBuddy / MiniMax Code 每日登录赠送额度（签到积分）
+// 一键领取：豆包 / WorkBuddy / MiniMax Code / 千问办公 每日登录赠送额度（签到积分）
 // 另外会自动检测本机是否登录了 Trae、百度 DuMate、WPS 灵犀、AStudio、有道 LobsterAI、Qoder、
 // 华为 CodeArts、商汤小浣熊、天翼 AI、OfficeAce —— 装了并登录过就顺手一起签，没装就跳过。
 //
@@ -58,6 +58,7 @@ function printHelp() {
 
 内置平台（读本机客户端登录态，直接调官方签到接口）：
   doubao（豆包）  workbuddy（WorkBuddy）  minimax（MiniMax Code）
+  qwenwork（千问办公，国际版 qwenwork.ai 每天 200 每日刷新积分；Cookie 读不到时见 README）
 
 自动检测的其它平台（本机装了并登录过对应客户端才会签，没装就自动跳过）：
   trae（Trae CN / SOLO）        dumate（百度 DuMate）      lingxi（WPS 灵犀）
